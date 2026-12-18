@@ -1,0 +1,89 @@
+name: hirelens
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hirelens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hirelens_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hirelens}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app:celery_app
+      - worker
+      - --loglevel=INFO
+      - --concurrency=2
+      - --max-tasks-per-child=100
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hirelens}:${POSTGRES_PASSWORD:-hirelens_dev_password}@db:5432/${POSTGRES_DB:-hirelens}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      UPLOAD_DIR: /app/uploads
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_TIMEOUT_SECONDS: ${OPENAI_TIMEOUT_SECONDS:-30}
+      OPENAI_MAX_RETRIES: ${OPENAI_MAX_RETRIES:-2}
+      OPENAI_MAX_COMPLETION_TOKENS: ${OPENAI_MAX_COMPLETION_TOKENS:-4096}
+      OPENAI_INPUT_COST_PER_MILLION_USD: ${OPENAI_INPUT_COST_PER_MILLION_USD:-0.15}
+      OPENAI_OUTPUT_COST_PER_MILLION_USD: ${OPENAI_OUTPUT_COST_PER_MILLION_USD:-0.60}
+      AI_EXTRACTION_MAX_RETRIES: ${AI_EXTRACTION_MAX_RETRIES:-3}
+      AI_EXTRACTION_RETRY_BACKOFF_SECONDS: ${AI_EXTRACTION_RETRY_BACKOFF_SECONDS:-5}
+      AI_EXTRACTION_RETRY_BACKOFF_MAX_SECONDS: ${AI_EXTRACTION_RETRY_BACKOFF_MAX_SECONDS:-60}
+      AI_EXTRACTION_SOFT_TIME_LIMIT_SECONDS: ${AI_EXTRACTION_SOFT_TIME_LIMIT_SECONDS:-120}
+      AI_EXTRACTION_TIME_LIMIT_SECONDS: ${AI_EXTRACTION_TIME_LIMIT_SECONDS:-180}
+      AI_EXTRACTION_STALE_SECONDS: ${AI_EXTRACTION_STALE_SECONDS:-600}
+      AI_EXTRACTION_MAX_INPUT_CHARS: ${AI_EXTRACTION_MAX_INPUT_CHARS:-120000}
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app:celery_app inspect ping -d celery@$$HOSTNAME
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  redis_data:
