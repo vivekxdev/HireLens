@@ -11,6 +11,10 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.candidate import Candidate
+    from app.models.candidate_application import CandidateApplication
+    from app.models.candidate_application_history import (
+        CandidateApplicationHistory,
+    )
     from app.models.job import Job
     from app.models.resume import Resume
     from app.models.upload_batch import UploadBatch
@@ -54,6 +58,18 @@ class Organization(Base):
         passive_deletes=True,
     )
     upload_batches: Mapped[list[UploadBatch]] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    candidate_applications: Mapped[list[CandidateApplication]] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    candidate_application_history: Mapped[
+        list[CandidateApplicationHistory]
+    ] = relationship(
         back_populates="organization",
         cascade="all, delete-orphan",
         passive_deletes=True,

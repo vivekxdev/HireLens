@@ -687,6 +687,25 @@ def test_fresh_processing_attempt_is_skipped_and_stale_attempt_is_recovered(
     assert attempts[1].attempt_number == 2
 
 
+def test_claim_stage_failure_is_retryable_and_rolls_back_attempt(
+    db_session, ai_settings, monkeypatch
+):
+    record = _seed_resume(db_session)
+    service, client = _service(db_session, ai_settings, _completion())
+
+    def fail_commit() -> None:
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(service._repository, "commit", fail_commit)
+
+    with pytest.raises(AIExtractionRetryableError) as exc_info:
+        service.extract_resume(record.resume_id)
+
+    assert exc_info.value.category == "claim_failed"
+    assert client.completions.calls == []
+    assert _attempts(db_session, record.resume_id) == []
+
+
 def test_missing_or_not_ready_resume_returns_without_creating_attempt(
     db_session, ai_settings
 ):

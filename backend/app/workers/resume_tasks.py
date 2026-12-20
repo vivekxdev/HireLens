@@ -98,6 +98,7 @@ def mark_resume_failed_safely(
     resume_id: str,
     *,
     error: str = RETRY_EXHAUSTED_ERROR,
+    claim_token: str | None = None,
 ) -> str:
     try:
         parsed_id = uuid.UUID(resume_id)
@@ -107,7 +108,9 @@ def mark_resume_failed_safely(
     try:
         with SessionLocal() as session:
             service = build_resume_service(session)
-            return service.mark_processing_failed(parsed_id, error=error)
+            return service.mark_processing_failed(
+                parsed_id, error=error, claim_token=claim_token
+            )
     except Exception:
         logger.exception(
             "Failed to persist terminal resume processing failure resume_id=%s",
@@ -126,6 +129,10 @@ def _ai_retry_countdown(retry_number: int) -> int:
     base = _worker_settings.ai_extraction_retry_backoff_seconds
     maximum = _worker_settings.ai_extraction_retry_backoff_max_seconds
     return min(base * (2 ** (retry_number - 1)), maximum)
+
+
+def _ai_stale_recheck_countdown() -> int:
+    return max(1, _worker_settings.ai_extraction_stale_seconds + 1)
 
 
 def _enqueue_ai_extraction_safely(resume_id: str) -> None:
@@ -166,7 +173,7 @@ def process_resume_task(self, resume_id: str) -> str:
     except ResumeProcessingRetryableError as exc:
         if self.request.retries >= self.max_retries:
             return mark_resume_failed_safely(
-                resume_id, error=RETRY_EXHAUSTED_ERROR
+                resume_id, error=RETRY_EXHAUSTED_ERROR, claim_token=claim_token
             )
         retry_number = self.request.retries + 1
         raise self.retry(exc=exc, countdown=_retry_countdown(retry_number))
@@ -178,7 +185,7 @@ def process_resume_task(self, resume_id: str) -> str:
         )
         if self.request.retries >= self.max_retries:
             return mark_resume_failed_safely(
-                resume_id, error=RETRY_EXHAUSTED_ERROR
+                resume_id, error=RETRY_EXHAUSTED_ERROR, claim_token=claim_token
             )
         retry_number = self.request.retries + 1
         raise self.retry(exc=exc, countdown=_retry_countdown(retry_number))
@@ -193,7 +200,7 @@ def process_resume_task(self, resume_id: str) -> str:
 )
 def extract_resume_task(self, resume_id: str) -> str:
     try:
-        return extract_resume_attempt(resume_id)
+        result = extract_resume_attempt(resume_id)
     except AIExtractionRetryableError as exc:
         if self.request.retries >= self.max_retries:
             logger.warning(
@@ -217,3 +224,15 @@ def extract_resume_task(self, resume_id: str) -> str:
             exc=RuntimeError("AI extraction task failed"),
             countdown=_ai_retry_countdown(retry_number),
         )
+    if result == "already_processing":
+        if self.request.retries >= self.max_retries:
+            logger.warning(
+                "AI extraction remained in processing after rechecks resume_id=%s",
+                resume_id,
+            )
+            return result
+        raise self.retry(
+            exc=AIExtractionRetryableError("already_processing"),
+            countdown=_ai_stale_recheck_countdown(),
+        )
+    return result

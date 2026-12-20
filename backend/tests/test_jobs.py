@@ -119,6 +119,8 @@ def test_recruiter_creates_job_with_skills_in_own_org(client, db_session):
         "employment_type",
         "experience_min",
         "experience_max",
+        "education_min_level",
+        "required_certifications",
         "status",
         "is_anonymized",
         "required_skills",
@@ -166,6 +168,63 @@ def test_recruiter_creates_job_with_skills_in_own_org(client, db_session):
     }
 
 
+def test_job_credentials_persist_on_create_update_and_clear(client, db_session):
+    _register(client)
+    token = _login(client)
+
+    created = _create_job(
+        client,
+        token,
+        education_min_level="master",
+        required_certifications=["  AWS Certified  ", "CKA"],
+    )
+    assert created["education_min_level"] == "master"
+    assert created["required_certifications"] == ["AWS Certified", "CKA"]
+
+    db_job = db_session.get(Job, uuid.UUID(created["id"]))
+    assert db_job is not None
+    assert db_job.education_min_level == "master"
+    assert db_job.required_certifications == ["AWS Certified", "CKA"]
+
+    updated = client.patch(
+        f"{JOBS_BASE}/{created['id']}",
+        headers=_headers(token),
+        json={
+            "education_min_level": "bachelor",
+            "required_certifications": ["CKA"],
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    updated_body = updated.json()
+    assert updated_body["education_min_level"] == "bachelor"
+    assert updated_body["required_certifications"] == ["CKA"]
+
+    db_session.expire_all()
+    db_job = db_session.get(Job, uuid.UUID(created["id"]))
+    assert db_job is not None
+    assert db_job.education_min_level == "bachelor"
+    assert db_job.required_certifications == ["CKA"]
+
+    cleared = client.patch(
+        f"{JOBS_BASE}/{created['id']}",
+        headers=_headers(token),
+        json={
+            "education_min_level": None,
+            "required_certifications": [],
+        },
+    )
+    assert cleared.status_code == 200, cleared.text
+    cleared_body = cleared.json()
+    assert cleared_body["education_min_level"] is None
+    assert cleared_body["required_certifications"] == []
+
+    db_session.expire_all()
+    db_job = db_session.get(Job, uuid.UUID(created["id"]))
+    assert db_job is not None
+    assert db_job.education_min_level is None
+    assert db_job.required_certifications == []
+
+
 def test_admin_can_create_minimal_job_with_defaults(client):
     _register(client)
     token = _login(client)
@@ -184,6 +243,8 @@ def test_admin_can_create_minimal_job_with_defaults(client):
     assert body["employment_type"] is None
     assert body["experience_min"] is None
     assert body["experience_max"] is None
+    assert body["education_min_level"] is None
+    assert body["required_certifications"] == []
     assert body["status"] == "open"
     assert body["is_anonymized"] is False
     assert body["required_skills"] == []
@@ -221,6 +282,16 @@ def test_admin_can_create_minimal_job_with_defaults(client):
         ({"required_skills": [{"name": "Python", "category": "y" * 101}]}, "at most 100"),
         ({"department": "x" * 101}, "at most 100"),
         ({"location": "x" * 151}, "at most 150"),
+        ({"education_min_level": "phd"}, "education_min_level"),
+        ({"required_certifications": None}, "cannot be null"),
+        ({"required_certifications": "AWS Certified"}, "valid list"),
+        ({"required_certifications": ["   "]}, "must not be blank"),
+        ({"required_certifications": ["CKA", " cka "]}, "Duplicate certification name"),
+        ({"required_certifications": ["x" * 151]}, "at most 150"),
+        (
+            {"required_certifications": [f"Cert {index}" for index in range(51)]},
+            "at most 50",
+        ),
         ({"org_id": str(uuid.uuid4())}, "Extra inputs"),
         ({"organization_id": str(uuid.uuid4())}, "Extra inputs"),
     ],
@@ -732,6 +803,10 @@ def test_patch_job_updates_skills_partially_and_validates_duplicates(client):
             "Duplicate skill",
         ),
         ({"required_skills": [{"name": "Python", "weight": 0}]}, "greater than or equal to 1"),
+        ({"education_min_level": "phd"}, "education_min_level"),
+        ({"required_certifications": None}, "cannot be null"),
+        ({"required_certifications": ["   "]}, "must not be blank"),
+        ({"required_certifications": ["CKA", "cka"]}, "Duplicate certification name"),
         ({"org_id": str(uuid.uuid4())}, "Extra inputs"),
         ({"is_anonymized": True}, "Extra inputs"),
     ],

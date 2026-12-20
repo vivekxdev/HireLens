@@ -34,6 +34,8 @@ class JobService:
             employment_type=payload.employment_type,
             experience_min=payload.experience_min,
             experience_max=payload.experience_max,
+            education_min_level=payload.education_min_level,
+            required_certifications=list(payload.required_certifications),
             status=payload.status,
         )
         self._append_requirements(job, "must_have", payload.required_skills)
@@ -116,10 +118,15 @@ class JobService:
             "employment_type",
             "experience_min",
             "experience_max",
+            "education_min_level",
             "status",
         ):
             if field in fields:
                 setattr(job, field, getattr(payload, field))
+        if "required_certifications" in fields:
+            job.required_certifications = list(
+                payload.required_certifications or []
+            )
 
         if skill_plan is not None:
             required_plan, preferred_plan = skill_plan

@@ -384,6 +384,165 @@ def test_worker_skips_fresh_claim_and_stale_claims_are_reclaimed(
     assert stale_state.completed_files == 1
 
 
+def test_stale_claim_token_cannot_complete_or_fail_active_processing(
+    worker_env, make_pdf
+):
+    now = datetime.now(timezone.utc)
+    record = worker_env.seed(
+        make_pdf(["Active Claim"]),
+        status="processing",
+        token="active-token",
+        started_at=now,
+        attempts=1,
+    )
+
+    with Session(worker_env.engine) as session:
+        service = worker_env.service(session)
+        assert service.mark_processing_failed(
+            record.resume_id, error="stale failure", claim_token="stale-token"
+        ) == "skipped"
+        assert service.mark_processing_failed(
+            record.resume_id, error="missing token failure", claim_token=None
+        ) == "skipped"
+
+    with Session(worker_env.engine) as session:
+        repository = ResumeRepository(session)
+        assert repository.mark_completed(
+            record.resume_id,
+            extracted_text="stale text",
+            page_count=1,
+            claim_token="stale-token",
+        ) is False
+        assert repository.mark_completed(
+            record.resume_id,
+            extracted_text="missing token text",
+            page_count=1,
+            claim_token=None,
+        ) is False
+
+    state = worker_env.state(record)
+    assert state.status == "processing"
+    assert state.text is None
+    assert state.error is None
+    assert state.token == "active-token"
+    assert state.attempts == 1
+    assert state.processed_at is None
+    assert state.completed_files == 0
+    assert state.failed_files == 0
+
+    with Session(worker_env.engine) as session:
+        service = worker_env.service(session)
+        assert service.mark_processing_failed(
+            record.resume_id, error="active failure", claim_token="active-token"
+        ) == "failed"
+        assert service.mark_processing_failed(
+            record.resume_id, error="duplicate failure", claim_token="active-token"
+        ) == "skipped"
+
+    failed_state = worker_env.state(record)
+    assert failed_state.status == "failed"
+    assert failed_state.error == "active failure"
+    assert failed_state.token is None
+    assert failed_state.processed_at is not None
+    assert failed_state.failed_files == 1
+    assert failed_state.completed_files == 0
+
+
+def test_stale_claim_token_cannot_complete_after_claim_is_reclaimed(
+    worker_env, make_pdf
+):
+    now = datetime.now(timezone.utc)
+    record = worker_env.seed(
+        make_pdf(["Reclaimed Claim"]),
+        status="processing",
+        token="dead-token",
+        started_at=now - timedelta(seconds=601),
+        attempts=1,
+    )
+
+    with Session(worker_env.engine) as session:
+        repository = ResumeRepository(session)
+        reclaimed = repository.try_claim(
+            record.resume_id,
+            stale_before=now,
+            claim_token="new-token",
+        )
+        assert reclaimed == record.resume_id
+        session.commit()
+
+    with Session(worker_env.engine) as session:
+        repository = ResumeRepository(session)
+        assert repository.mark_completed(
+            record.resume_id,
+            extracted_text="dead worker text",
+            page_count=1,
+            claim_token="dead-token",
+        ) is False
+        assert repository.mark_failed(
+            record.resume_id, error="dead worker failure", claim_token="dead-token"
+        ) is False
+        session.rollback()
+
+    state = worker_env.state(record)
+    assert state.status == "processing"
+    assert state.text is None
+    assert state.error is None
+    assert state.token == "new-token"
+    assert state.attempts == 2
+    assert state.completed_files == 0
+    assert state.failed_files == 0
+
+    with Session(worker_env.engine) as session:
+        repository = ResumeRepository(session)
+        assert repository.mark_completed(
+            record.resume_id,
+            extracted_text="new worker text",
+            page_count=1,
+            claim_token="new-token",
+        ) is True
+        session.commit()
+
+    completed_state = worker_env.state(record)
+    assert completed_state.status == "completed"
+    assert completed_state.text == "new worker text"
+    assert completed_state.token is None
+    assert completed_state.completed_files == 1
+    assert completed_state.failed_files == 0
+
+
+def test_worker_failure_helper_requires_matching_claim_token(
+    worker_env, make_pdf, monkeypatch
+):
+    monkeypatch.setattr(resume_tasks, "SessionLocal", lambda: Session(worker_env.engine))
+    monkeypatch.setattr(resume_tasks, "get_settings", lambda: worker_env.settings)
+    record = worker_env.seed(
+        make_pdf(["Helper Claim"]),
+        status="processing",
+        token="active-token",
+        started_at=datetime.now(timezone.utc),
+        attempts=1,
+    )
+
+    assert resume_tasks.mark_resume_failed_safely(
+        str(record.resume_id), error="stale", claim_token="stale-token"
+    ) == "skipped"
+    state = worker_env.state(record)
+    assert state.status == "processing"
+    assert state.token == "active-token"
+    assert state.failed_files == 0
+
+    assert resume_tasks.mark_resume_failed_safely(
+        str(record.resume_id),
+        error=RETRY_EXHAUSTED_ERROR,
+        claim_token="active-token",
+    ) == "failed"
+    failed_state = worker_env.state(record)
+    assert failed_state.status == "failed"
+    assert failed_state.error == RETRY_EXHAUSTED_ERROR
+    assert failed_state.token is None
+    assert failed_state.failed_files == 1
+
+
 def test_mark_processing_failed_is_conditional_and_idempotent(worker_env, make_pdf):
     record = worker_env.seed(make_pdf(["Terminal Failure"]))
     with Session(worker_env.engine) as session:
@@ -491,7 +650,9 @@ def test_celery_task_retries_then_succeeds(monkeypatch):
     monkeypatch.setattr(
         resume_tasks,
         "mark_resume_failed_safely",
-        lambda resume_id, *, error: failed_calls.append(error) or "failed",
+        lambda resume_id, *, error, claim_token=None: (
+            failed_calls.append(error) or "failed"
+        ),
     )
 
     result = resume_tasks.process_resume_task.apply(args=[str(uuid.uuid4())])
@@ -520,8 +681,10 @@ def test_celery_task_marks_failed_after_exhausting_retries(monkeypatch):
         countdowns.append(retry_number)
         return 0
 
-    def fake_mark_failed(resume_id: str, *, error: str) -> str:
-        failed_calls.append(error)
+    def fake_mark_failed(
+        resume_id: str, *, error: str, claim_token: str | None = None
+    ) -> str:
+        failed_calls.append((error, claim_token))
         return "failed"
 
     monkeypatch.setattr(resume_tasks, "process_resume_attempt", always_retryable)
@@ -537,7 +700,8 @@ def test_celery_task_marks_failed_after_exhausting_retries(monkeypatch):
     assert len(calls) == max_retries + 1
     assert len(set(calls)) == 1
     assert countdowns == list(range(1, max_retries + 1))
-    assert failed_calls == [RETRY_EXHAUSTED_ERROR]
+    assert calls[0] is not None
+    assert failed_calls == [(RETRY_EXHAUSTED_ERROR, calls[0])]
 
 
 def test_retry_backoff_is_capped(monkeypatch):
@@ -743,6 +907,75 @@ def test_ai_extraction_celery_task_returns_failed_when_retries_exhausted(
     assert result.result == "failed"
     assert len(calls) == max_retries + 1
     assert countdowns == list(range(1, max_retries + 1))
+
+
+def test_ai_extraction_celery_task_rechecks_processing_attempt_after_stale_timeout(
+    monkeypatch,
+):
+    resume_id = str(uuid.uuid4())
+    calls = []
+    countdowns = []
+
+    def eventually_completed(passed_resume_id: str) -> str:
+        calls.append(passed_resume_id)
+        if len(calls) == 1:
+            return "already_processing"
+        return "completed"
+
+    def fake_recheck_countdown() -> int:
+        countdowns.append(True)
+        return 0
+
+    monkeypatch.setattr(
+        resume_tasks, "extract_resume_attempt", eventually_completed
+    )
+    monkeypatch.setattr(
+        resume_tasks, "_ai_stale_recheck_countdown", fake_recheck_countdown
+    )
+
+    result = resume_tasks.extract_resume_task.apply(args=[resume_id])
+
+    assert result.status == "SUCCESS"
+    assert result.result == "completed"
+    assert calls == [resume_id, resume_id]
+    assert countdowns == [True]
+
+
+def test_ai_extraction_celery_task_bounds_processing_rechecks(monkeypatch):
+    resume_id = str(uuid.uuid4())
+    calls = []
+    countdowns = []
+    task = resume_tasks.extract_resume_task
+    max_retries = task.max_retries
+
+    def always_processing(passed_resume_id: str) -> str:
+        calls.append(passed_resume_id)
+        return "already_processing"
+
+    def fake_recheck_countdown() -> int:
+        countdowns.append(True)
+        return 0
+
+    monkeypatch.setattr(resume_tasks, "extract_resume_attempt", always_processing)
+    monkeypatch.setattr(
+        resume_tasks, "_ai_stale_recheck_countdown", fake_recheck_countdown
+    )
+
+    result = task.apply(args=[resume_id])
+
+    assert result.status == "SUCCESS"
+    assert result.result == "already_processing"
+    assert len(calls) == max_retries + 1
+    assert len(countdowns) == max_retries
+
+
+def test_ai_stale_recheck_countdown_exceeds_stale_window(monkeypatch):
+    settings = get_settings().model_copy(
+        update={"ai_extraction_stale_seconds": 37}
+    )
+    monkeypatch.setattr(resume_tasks, "_worker_settings", settings)
+
+    assert resume_tasks._ai_stale_recheck_countdown() == 38
 
 
 def test_ai_retry_backoff_is_capped(monkeypatch):

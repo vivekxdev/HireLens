@@ -181,7 +181,8 @@ def db_session(test_engine):
     with test_engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE resumes, upload_batches, candidates,"
+                "TRUNCATE TABLE candidate_application_history,"
+                " candidate_applications, resumes, upload_batches, candidates,"
                 " job_requirements, jobs, users, organizations"
                 " RESTART IDENTITY CASCADE"
             )

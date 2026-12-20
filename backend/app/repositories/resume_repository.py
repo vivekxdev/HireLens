@@ -172,7 +172,10 @@ class ResumeRepository:
         *,
         extracted_text: str,
         page_count: int,
+        claim_token: str | None,
     ) -> bool:
+        if claim_token is None:
+            return False
         now = func.now()
         row = self._db.execute(
             update(Resume)
@@ -180,6 +183,7 @@ class ResumeRepository:
                 Resume.id == resume_id,
                 Resume.processing_status == "processing",
                 Resume.processed_at.is_(None),
+                Resume.processing_token == claim_token,
             )
             .values(
                 processing_status="completed",
@@ -202,14 +206,23 @@ class ResumeRepository:
         resume_id: uuid.UUID,
         *,
         error: str,
+        claim_token: str | None = None,
     ) -> bool:
         now = func.now()
+        target_conditions = [Resume.processing_status == "pending"]
+        if claim_token is not None:
+            target_conditions.append(
+                and_(
+                    Resume.processing_status == "processing",
+                    Resume.processing_token == claim_token,
+                )
+            )
         row = self._db.execute(
             update(Resume)
             .where(
                 Resume.id == resume_id,
                 Resume.processed_at.is_(None),
-                Resume.processing_status.in_(("pending", "processing")),
+                or_(*target_conditions),
             )
             .values(
                 processing_status="failed",

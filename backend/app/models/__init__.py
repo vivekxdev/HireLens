@@ -1,4 +1,6 @@
 from app.models.candidate import Candidate
+from app.models.candidate_application import CandidateApplication
+from app.models.candidate_application_history import CandidateApplicationHistory
 from app.models.job import Job
 from app.models.job_requirement import JobRequirement
 from app.models.organization import Organization
@@ -9,6 +11,8 @@ from app.models.user import User
 
 __all__ = [
     "Candidate",
+    "CandidateApplication",
+    "CandidateApplicationHistory",
     "Job",
     "JobRequirement",
     "Organization",

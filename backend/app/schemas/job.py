@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.matching.credentials import EducationLevel
 
 if TYPE_CHECKING:
     from app.models import Job
@@ -17,6 +19,9 @@ EmploymentType = Literal[
     "internship",
     "temporary",
 ]
+
+CertificationName = Annotated[str, Field(min_length=1, max_length=150)]
+MAX_REQUIRED_CERTIFICATIONS = 50
 
 
 def _clean_required_text(value: object, label: str) -> object:
@@ -37,6 +42,30 @@ def _clean_optional_text(value: object) -> object:
         stripped = value.strip()
         return stripped or None
     return value
+
+
+def _clean_certification_list(value: object) -> object:
+    if value is None:
+        raise ValueError(
+            "Certification list cannot be null; use [] to clear the list"
+        )
+    if not isinstance(value, list):
+        return value
+    cleaned: list[object] = []
+    seen: set[str] = set()
+    for item in value:
+        if not isinstance(item, str):
+            cleaned.append(item)
+            continue
+        stripped = item.strip()
+        if not stripped:
+            raise ValueError("Certification names must not be blank")
+        key = " ".join(stripped.split()).casefold()
+        if key in seen:
+            raise ValueError(f"Duplicate certification name: {stripped}")
+        seen.add(key)
+        cleaned.append(stripped)
+    return cleaned
 
 
 def _validate_experience_range(
@@ -90,6 +119,10 @@ class JobCreate(BaseModel):
     employment_type: EmploymentType | None = None
     experience_min: int | None = Field(default=None, ge=0)
     experience_max: int | None = Field(default=None, ge=0)
+    education_min_level: EducationLevel | None = None
+    required_certifications: list[CertificationName] = Field(
+        default_factory=list, max_length=MAX_REQUIRED_CERTIFICATIONS
+    )
     status: JobStatus = "open"
     required_skills: list[JobSkillInput] = Field(default_factory=list)
     preferred_skills: list[JobSkillInput] = Field(default_factory=list)
@@ -98,6 +131,11 @@ class JobCreate(BaseModel):
     @classmethod
     def _clean_title(cls, value: object) -> object:
         return _clean_required_text(value, "Job title")
+
+    @field_validator("required_certifications", mode="before")
+    @classmethod
+    def _clean_required_certifications(cls, value: object) -> object:
+        return _clean_certification_list(value)
 
     @field_validator("description", mode="before")
     @classmethod
@@ -131,9 +169,18 @@ class JobUpdate(BaseModel):
     employment_type: EmploymentType | None = None
     experience_min: int | None = Field(default=None, ge=0)
     experience_max: int | None = Field(default=None, ge=0)
+    education_min_level: EducationLevel | None = None
+    required_certifications: list[CertificationName] | None = Field(
+        default=None, max_length=MAX_REQUIRED_CERTIFICATIONS
+    )
     status: JobStatus | None = None
     required_skills: list[JobSkillInput] | None = None
     preferred_skills: list[JobSkillInput] | None = None
+
+    @field_validator("required_certifications", mode="before")
+    @classmethod
+    def _clean_required_certifications(cls, value: object) -> object:
+        return _clean_certification_list(value)
 
     @field_validator("title", mode="before")
     @classmethod
@@ -201,6 +248,8 @@ class JobRead(BaseModel):
     employment_type: EmploymentType | None
     experience_min: int | None
     experience_max: int | None
+    education_min_level: EducationLevel | None
+    required_certifications: list[str]
     status: JobStatus
     is_anonymized: bool
     required_skills: list[JobSkillRead]
@@ -229,6 +278,8 @@ class JobRead(BaseModel):
             employment_type=job.employment_type,
             experience_min=job.experience_min,
             experience_max=job.experience_max,
+            education_min_level=job.education_min_level,
+            required_certifications=list(job.required_certifications or []),
             status=job.status,
             is_anonymized=job.is_anonymized,
             required_skills=[

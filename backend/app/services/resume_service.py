@@ -222,7 +222,9 @@ class ResumeService:
                     )
                     try:
                         self._repository.mark_failed(
-                            resume_id, error=ENQUEUE_FAILED_ERROR
+                            resume_id,
+                            error=ENQUEUE_FAILED_ERROR,
+                            claim_token=None,
                         )
                         self._repository.commit()
                     except Exception:
@@ -287,6 +289,7 @@ class ResumeService:
         *,
         claim_token: str | None = None,
     ) -> str:
+        claim_token = claim_token or str(uuid.uuid4())
         stale_before = datetime.now(timezone.utc) - timedelta(
             seconds=self._settings.resume_processing_stale_seconds
         )
@@ -325,7 +328,9 @@ class ResumeService:
             with self._storage.open(resume.storage_key) as stored_file:
                 result = self._extractor.extract(stored_file)
         except PDFExtractionError as exc:
-            return self._finish_failed(resume.id, str(exc))
+            return self._finish_failed(
+                resume.id, str(exc), claim_token=claim_token
+            )
         except Exception as exc:
             logger.exception(
                 "Resume processing attempt failed resume_id=%s error_type=%s",
@@ -342,6 +347,7 @@ class ResumeService:
                 resume.id,
                 extracted_text=result.text,
                 page_count=result.page_count,
+                claim_token=claim_token,
             )
             if not marked:
                 self._repository.rollback()
@@ -364,9 +370,12 @@ class ResumeService:
         resume_id: uuid.UUID,
         *,
         error: str = RETRY_EXHAUSTED_ERROR,
+        claim_token: str | None = None,
     ) -> str:
         try:
-            marked = self._repository.mark_failed(resume_id, error=error)
+            marked = self._repository.mark_failed(
+                resume_id, error=error, claim_token=claim_token
+            )
             if not marked:
                 self._repository.rollback()
                 return "skipped"
@@ -382,9 +391,17 @@ class ResumeService:
                 "Could not persist processing failure"
             ) from exc
 
-    def _finish_failed(self, resume_id: uuid.UUID, error: str) -> str:
+    def _finish_failed(
+        self,
+        resume_id: uuid.UUID,
+        error: str,
+        *,
+        claim_token: str,
+    ) -> str:
         try:
-            marked = self._repository.mark_failed(resume_id, error=error)
+            marked = self._repository.mark_failed(
+                resume_id, error=error, claim_token=claim_token
+            )
             if not marked:
                 self._repository.rollback()
                 return "skipped"

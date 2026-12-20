@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -122,6 +123,34 @@ def test_provider_package_exposes_openai_provider_without_eager_gemini_import():
 
     assert providers.OpenAIProvider is OpenAIProvider
     assert "app.ai.providers.gemini_provider" not in sys.modules
+
+
+def test_dependency_manifests_declare_httpx2_directly_and_isolate_gemini():
+    backend_dir = Path(__file__).resolve().parents[1]
+    runtime_requirements = (
+        backend_dir / "requirements.txt"
+    ).read_text(encoding="utf-8").splitlines()
+    dev_requirements = (
+        backend_dir / "requirements-dev.txt"
+    ).read_text(encoding="utf-8").splitlines()
+    gemini_requirements = (
+        backend_dir / "requirements-gemini.txt"
+    ).read_text(encoding="utf-8").splitlines()
+
+    assert any(
+        line.strip().lower().startswith("httpx2")
+        for line in runtime_requirements
+    )
+    assert "-r requirements.txt" in dev_requirements
+    assert not any(
+        line.strip().lower().startswith("google-genai")
+        for line in (*runtime_requirements, *dev_requirements)
+    )
+    assert "-r requirements.txt" in gemini_requirements
+    assert any(
+        line.strip().lower().startswith("google-genai")
+        for line in gemini_requirements
+    )
 
 
 def test_app_imports_do_not_load_gemini_or_google_sdk():

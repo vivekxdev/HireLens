@@ -1,0 +1,53 @@
+from app.matching.engine import (
+    CertificationSignal,
+    EducationSignal,
+    ExperienceSignal,
+    JobCriteria,
+    JobSkillRequirement,
+    MatchResult,
+    MatchedSkill,
+    MatchWeights,
+    MissingSkill,
+    PreferredSkillsSignal,
+    RequiredSkillsSignal,
+    SignalBreakdown,
+    SignalScore,
+    match_profile_to_job,
+    normalize_skill_name,
+)
+from app.matching.evidence import (
+    MAX_EVIDENCE_PER_SKILL,
+    SkillEvidence,
+    SkillEvidenceIndex,
+)
+from app.matching.skills import (
+    DEFAULT_SKILL_ALIAS_GROUPS,
+    DEFAULT_SKILL_NORMALIZER,
+    PROSE_AMBIGUOUS_TERMS,
+    SkillNormalizer,
+)
+
+__all__ = [
+    "CertificationSignal",
+    "DEFAULT_SKILL_ALIAS_GROUPS",
+    "DEFAULT_SKILL_NORMALIZER",
+    "EducationSignal",
+    "ExperienceSignal",
+    "JobCriteria",
+    "JobSkillRequirement",
+    "MAX_EVIDENCE_PER_SKILL",
+    "MatchResult",
+    "MatchWeights",
+    "MatchedSkill",
+    "MissingSkill",
+    "PROSE_AMBIGUOUS_TERMS",
+    "PreferredSkillsSignal",
+    "RequiredSkillsSignal",
+    "SignalBreakdown",
+    "SignalScore",
+    "SkillEvidence",
+    "SkillEvidenceIndex",
+    "SkillNormalizer",
+    "match_profile_to_job",
+    "normalize_skill_name",
+]

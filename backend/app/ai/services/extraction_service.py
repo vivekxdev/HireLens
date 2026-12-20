@@ -114,10 +114,10 @@ class AIExtractionService:
                 resume_id,
                 type(exc).__name__,
             )
-            return "error"
+            raise AIExtractionRetryableError("claim_failed") from None
 
         if extraction is None:
-            return "error"
+            raise AIExtractionRetryableError("claim_failed")
 
         if len(redacted_text) > self._settings.ai_extraction_max_input_chars:
             self._record_failure(

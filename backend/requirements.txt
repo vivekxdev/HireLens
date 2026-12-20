@@ -12,3 +12,4 @@ celery[redis]>=5.4,<6.0
 pypdf>=5.0,<7.0
 pydantic>=2.7,<3.0
 openai>=3.0,<4.0
+httpx2>=2.18,<3.0

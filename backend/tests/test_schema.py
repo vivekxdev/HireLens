@@ -8,7 +8,14 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models import Job, JobRequirement, Organization, User
 
-APP_TABLES = {"organizations", "users", "jobs", "job_requirements"}
+APP_TABLES = {
+    "organizations",
+    "users",
+    "jobs",
+    "job_requirements",
+    "candidate_applications",
+    "candidate_application_history",
+}
 
 
 def _create_org(session, name: str = "Acme") -> Organization:

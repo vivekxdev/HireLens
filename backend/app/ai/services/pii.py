@@ -10,7 +10,7 @@ NAME_MARKER = "[REDACTED_NAME]"
 URL_MARKER = "[REDACTED_URL]"
 
 _EMAIL_RE = re.compile(
-    r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.-])"
+    r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-]|\.[A-Za-z0-9])"
 )
 _PHONE_CANDIDATE_RE = re.compile(r"(?<![\d+])(?:\+?\d[\d \t().-]{7,}\d)(?!\d)")
 _URL_RE = re.compile(

@@ -10,6 +10,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.candidate_application import CandidateApplication
+    from app.models.candidate_application_history import (
+        CandidateApplicationHistory,
+    )
     from app.models.organization import Organization
     from app.models.resume import Resume
 
@@ -46,6 +50,18 @@ class Candidate(Base):
 
     organization: Mapped[Organization] = relationship(back_populates="candidates")
     resumes: Mapped[list[Resume]] = relationship(
+        back_populates="candidate",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    candidate_applications: Mapped[list[CandidateApplication]] = relationship(
+        back_populates="candidate",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    candidate_application_history: Mapped[
+        list[CandidateApplicationHistory]
+    ] = relationship(
         back_populates="candidate",
         cascade="all, delete-orphan",
         passive_deletes=True,

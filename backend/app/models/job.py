@@ -17,11 +17,16 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.candidate_application import CandidateApplication
+    from app.models.candidate_application_history import (
+        CandidateApplicationHistory,
+    )
     from app.models.job_requirement import JobRequirement
     from app.models.organization import Organization
     from app.models.resume import Resume
@@ -51,6 +56,15 @@ class Job(Base):
             "OR experience_max >= experience_min",
             name="experience_range_valid",
         ),
+        CheckConstraint(
+            "education_min_level IS NULL OR education_min_level IN "
+            "('high_school', 'associate', 'bachelor', 'master', 'doctorate')",
+            name="education_min_level_valid",
+        ),
+        CheckConstraint(
+            "jsonb_typeof(required_certifications) = 'array'",
+            name="required_certifications_is_array",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -77,6 +91,15 @@ class Job(Base):
     employment_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     experience_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
     experience_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    education_min_level: Mapped[str | None] = mapped_column(
+        String(20), nullable=True
+    )
+    required_certifications: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
@@ -117,6 +140,18 @@ class Job(Base):
         passive_deletes=True,
     )
     upload_batches: Mapped[list[UploadBatch]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    candidate_applications: Mapped[list[CandidateApplication]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    candidate_application_history: Mapped[
+        list[CandidateApplicationHistory]
+    ] = relationship(
         back_populates="job",
         cascade="all, delete-orphan",
         passive_deletes=True,

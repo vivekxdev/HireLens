@@ -113,6 +113,34 @@ def test_phone_redaction_does_not_consume_numbers_on_following_line():
     assert "Python Engineer" in result.redacted_text
 
 
+def test_email_redaction_with_surrounding_punctuation_does_not_leak_addresses():
+    resume = (
+        "Contact: alice@example.com.\n"
+        "Alternate: (bob@example.org), carol@example.net; dave@example.io\n"
+        "Backup: (erin@example.co.uk).\n"
+        "Skills: Python, SQL\n"
+    )
+
+    result = separate_pii(resume)
+
+    assert result.contact.email == "alice@example.com"
+    assert result.redaction_counts == {"email": 5}
+    assert result.redacted_text == (
+        "Contact: [REDACTED_EMAIL].\n"
+        "Alternate: ([REDACTED_EMAIL]), [REDACTED_EMAIL]; [REDACTED_EMAIL]\n"
+        "Backup: ([REDACTED_EMAIL]).\n"
+        "Skills: Python, SQL\n"
+    )
+    for email in (
+        "alice@example.com",
+        "bob@example.org",
+        "carol@example.net",
+        "dave@example.io",
+        "erin@example.co.uk",
+    ):
+        assert email not in result.redacted_text
+
+
 def test_labeled_name_and_links_are_redacted():
     resume = (
         "Full Name: Alex Morgan\n"
