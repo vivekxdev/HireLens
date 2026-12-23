@@ -1,0 +1,752 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  FileText,
+  FileUp,
+  RefreshCw,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { UploadResumesDialog } from "@/components/jobs/upload-resumes-dialog";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  buttonVariants,
+  Card,
+  CardContent,
+  EmptyState,
+  ErrorState,
+  FormField,
+  Input,
+  PageHeader,
+  Pagination,
+  Select,
+  Skeleton,
+  StatCard,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+  Tooltip,
+} from "@/components/ui";
+import { getReadableErrorMessage } from "@/lib/api/errors";
+import { candidatesApi, jobsApi } from "@/lib/api/services";
+import {
+  EXTRACTION_STATUS_META,
+  EXTRACTION_STATUS_OPTIONS,
+  isExtractionActive,
+  isProcessingActive,
+  PROCESSING_STATUS_META,
+  RESUME_POLL_INTERVAL_MS,
+} from "@/lib/resumes/labels";
+import type {
+  CandidateListParams,
+  CandidateListResponse,
+  CandidateSummary,
+  ExtractionStatus,
+} from "@/lib/types/api";
+import { formatDate } from "@/lib/utils";
+
+const DEFAULT_PAGE_SIZE = 20;
+const DEBOUNCE_MS = 200;
+
+interface ResumesQuery {
+  page: number;
+  pageSize: number;
+  search: string;
+  jobId: string;
+  extractionStatus: ExtractionStatus | "";
+}
+
+const INITIAL_QUERY: ResumesQuery = {
+  page: 1,
+  pageSize: DEFAULT_PAGE_SIZE,
+  search: "",
+  jobId: "",
+  extractionStatus: "",
+};
+
+function buildCandidateParams(query: ResumesQuery): CandidateListParams {
+  return {
+    page: query.page,
+    page_size: query.pageSize,
+    search: query.search || undefined,
+    job_id: query.jobId || undefined,
+    extraction_status: query.extractionStatus || undefined,
+    sort_by: "created_at",
+    sort_order: "desc",
+  };
+}
+
+function isCandidatePolling(candidate: CandidateSummary): boolean {
+  const processingActive = candidate.latest_resume
+    ? isProcessingActive(candidate.latest_resume.processing_status)
+    : false;
+  return processingActive || isExtractionActive(candidate.extraction_status);
+}
+
+export default function ResumesPage() {
+  const [query, setQuery] = React.useState<ResumesQuery>(INITIAL_QUERY);
+  const [searchInput, setSearchInput] = React.useState("");
+  const [result, setResult] = React.useState<CandidateListResponse | null>(
+    null
+  );
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [pollError, setPollError] = React.useState<string | null>(null);
+  const [isPolling, setIsPolling] = React.useState(false);
+  const [refreshKey, setRefreshKey] = React.useState(0);
+  const [jobs, setJobs] = React.useState<
+    Array<{ id: string; title: string }>
+  >([]);
+  const [isJobsLoading, setIsJobsLoading] = React.useState(true);
+  const [jobsError, setJobsError] = React.useState<string | null>(null);
+  const [jobsRefreshKey, setJobsRefreshKey] = React.useState(0);
+  const [uploadOpen, setUploadOpen] = React.useState(false);
+
+  const requestParams = React.useMemo(
+    () => buildCandidateParams(query),
+    [query]
+  );
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const nextSearch = searchInput.trim();
+      setQuery((prev) => {
+        if (prev.search === nextSearch) return prev;
+        return { ...prev, search: nextSearch, page: 1 };
+      });
+    }, DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  const loadJobs = React.useCallback(async (signal?: AbortSignal) => {
+    setIsJobsLoading(true);
+    setJobsError(null);
+    try {
+      const response = await jobsApi.list(
+        {
+          page: 1,
+          page_size: 100,
+          sort_by: "created_at",
+          sort_order: "desc",
+        },
+        signal
+      );
+      if (signal?.aborted) return;
+      setJobs(
+        response.items.map((job) => ({ id: job.id, title: job.title }))
+      );
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (signal?.aborted) return;
+      setJobsError(getReadableErrorMessage(err, "Unable to load jobs."));
+    } finally {
+      if (!signal?.aborted) setIsJobsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    void loadJobs(controller.signal);
+    return () => controller.abort();
+  }, [loadJobs, jobsRefreshKey]);
+
+  const loadCandidates = React.useCallback(
+    async (signal?: AbortSignal) => {
+      setIsLoading(true);
+      setError(null);
+      setPollError(null);
+      try {
+        const response = await candidatesApi.list(
+          requestParams,
+          signal
+        );
+        if (signal?.aborted) return;
+        setResult(response);
+        if (
+          (response.total === 0 && response.page > 1) ||
+          (response.total > 0 && response.page > response.total_pages)
+        ) {
+          setQuery((prev) => ({
+            ...prev,
+            page:
+              response.total === 0
+                ? 1
+                : Math.max(1, response.total_pages),
+          }));
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (signal?.aborted) return;
+        setError(getReadableErrorMessage(err, "Unable to load resumes."));
+      } finally {
+        if (!signal?.aborted) setIsLoading(false);
+      }
+    },
+    [requestParams]
+  );
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    void loadCandidates(controller.signal);
+    return () => controller.abort();
+  }, [loadCandidates, refreshKey]);
+
+  const hasActiveResumes = Boolean(result?.items.some(isCandidatePolling));
+
+  React.useEffect(() => {
+    if (!hasActiveResumes || isLoading || error) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const poll = async () => {
+      if (cancelled) return;
+      setIsPolling(true);
+      try {
+        const response = await candidatesApi.list(
+          requestParams,
+          controller.signal
+        );
+        if (cancelled) return;
+        setResult(response);
+        setPollError(null);
+        if (response.items.some(isCandidatePolling)) {
+          timer = window.setTimeout(poll, RESUME_POLL_INTERVAL_MS);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setPollError(
+          getReadableErrorMessage(
+            err,
+            "Unable to refresh resume processing status."
+          )
+        );
+      } finally {
+        if (!cancelled) setIsPolling(false);
+      }
+    };
+
+    timer = window.setTimeout(poll, RESUME_POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [error, hasActiveResumes, isLoading, requestParams]);
+
+  const hasActiveFilters = Boolean(
+    query.search ||
+      query.jobId ||
+      query.extractionStatus ||
+      searchInput.trim()
+  );
+
+  const pageItems = result?.items ?? [];
+  const completedOnPage = pageItems.filter(
+    (item) => item.latest_resume?.processing_status === "completed"
+  ).length;
+  const extractedOnPage = pageItems.filter(
+    (item) => item.extraction_status === "completed"
+  ).length;
+  const activeOnPage = pageItems.filter(isCandidatePolling).length;
+  const pageScopeLabel =
+    result && result.total_pages > 0
+      ? `Page ${result.page} of ${result.total_pages}`
+      : "Current page";
+
+  function triggerRefresh() {
+    setRefreshKey((key) => key + 1);
+  }
+
+  function clearFilters() {
+    setSearchInput("");
+    setQuery((prev) => ({
+      ...prev,
+      search: "",
+      jobId: "",
+      extractionStatus: "",
+      page: 1,
+    }));
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Ingestion"
+        title="Resume uploads"
+        description="Upload PDF resumes per job, monitor background processing and AI extraction status, and inspect extracted candidate profiles."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={triggerRefresh}
+              disabled={isLoading}
+              leftIcon={
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+              }
+            >
+              Refresh
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setUploadOpen(true)}
+              leftIcon={<FileUp className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              Upload resumes
+            </Button>
+          </>
+        }
+      />
+
+      {/* Real API-derived resume statistics */}
+      <section
+        aria-label="Resume statistics"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <StatCard
+          label={hasActiveFilters ? "Matching resumes" : "Candidate records"}
+          value={error || !result ? "—" : result.total}
+          subtext={
+            error
+              ? "Unavailable"
+              : hasActiveFilters
+                ? "Across active filters"
+                : "Latest resume per candidate"
+          }
+          icon={<FileText className="h-4.5 w-4.5" aria-hidden="true" />}
+          isLoading={isLoading && !result}
+        />
+        <StatCard
+          label="PDF completed"
+          value={error || !result ? "—" : completedOnPage}
+          subtext={error ? "Unavailable" : pageScopeLabel}
+          icon={<CheckCircle2 className="h-4.5 w-4.5" aria-hidden="true" />}
+          isLoading={isLoading && !result}
+        />
+        <StatCard
+          label="AI extracted"
+          value={error || !result ? "—" : extractedOnPage}
+          subtext={error ? "Unavailable" : pageScopeLabel}
+          icon={<Sparkles className="h-4.5 w-4.5" aria-hidden="true" />}
+          isLoading={isLoading && !result}
+        />
+        <StatCard
+          label="Active processing"
+          value={error || !result ? "—" : activeOnPage}
+          subtext={
+            error
+              ? "Unavailable"
+              : activeOnPage > 0
+                ? `${pageScopeLabel} · auto-updating`
+                : pageScopeLabel
+          }
+          icon={<Clock className="h-4.5 w-4.5" aria-hidden="true" />}
+          isLoading={isLoading && !result}
+        />
+      </section>
+
+      <Card>
+        <CardContent className="space-y-4 py-5">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <FormField
+              label="Search candidates"
+              htmlFor="resumes-search"
+              className="xl:col-span-2"
+            >
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="resumes-search"
+                  name="search"
+                  type="search"
+                  placeholder="Search by candidate name or email..."
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </FormField>
+
+            <FormField
+              label="Job"
+              htmlFor="resumes-job-filter"
+              hint={isJobsLoading ? "Loading active jobs..." : undefined}
+            >
+              <Select
+                id="resumes-job-filter"
+                name="job_id"
+                value={query.jobId}
+                onChange={(event) =>
+                  setQuery((prev) => ({
+                    ...prev,
+                    jobId: event.target.value,
+                    page: 1,
+                  }))
+                }
+              >
+                <option value="">All jobs</option>
+                {jobs.map((job) => (
+                  <option key={job.id} value={job.id}>
+                    {job.title}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField
+              label="Extraction status"
+              htmlFor="resumes-extraction-filter"
+            >
+              <Select
+                id="resumes-extraction-filter"
+                name="extraction_status"
+                value={query.extractionStatus}
+                onChange={(event) =>
+                  setQuery((prev) => ({
+                    ...prev,
+                    extractionStatus: event.target
+                      .value as ExtractionStatus | "",
+                    page: 1,
+                  }))
+                }
+              >
+                <option value="">All extraction statuses</option>
+                {EXTRACTION_STATUS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+
+          {jobsError ? (
+            <Alert variant="warning" title="Unable to load jobs">
+              <p>{jobsError}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 bg-surface"
+                onClick={() => setJobsRefreshKey((key) => key + 1)}
+              >
+                Retry jobs
+              </Button>
+            </Alert>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-3">
+            <p className="text-xs text-text-secondary" aria-live="polite">
+              {isLoading
+                ? "Loading resumes..."
+                : error
+                  ? "Unable to load resumes"
+                  : isPolling
+                    ? "Refreshing processing statuses..."
+                    : result
+                      ? `${result.total} ${result.total === 1 ? "candidate resume" : "candidate resumes"} found`
+                      : "No resumes"}
+            </p>
+            {hasActiveFilters ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                leftIcon={<X className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                Clear filters
+              </Button>
+            ) : (
+              <span className="text-[11px] text-text-muted">
+                Sorted by newest first
+              </span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {pollError ? (
+        <Alert variant="warning" title="Status refresh failed">
+          <p>{pollError}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-2 bg-surface"
+            onClick={triggerRefresh}
+          >
+            Retry status check
+          </Button>
+        </Alert>
+      ) : null}
+
+      {error ? (
+        <ErrorState
+          title="Failed to load resumes"
+          description={error}
+          onRetry={triggerRefresh}
+        />
+      ) : isLoading ? (
+        <TableContainer aria-busy="true">
+          <span role="status" className="sr-only">
+            Loading resumes...
+          </span>
+          <div className="border-b border-border-subtle bg-surface-subtle px-5 py-3">
+            <Skeleton className="h-4 w-56" />
+          </div>
+          <div className="divide-y divide-border-subtle/80">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex flex-1 items-center gap-3">
+                  <Skeleton className="h-8 w-8 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-3 w-36" />
+                  </div>
+                </div>
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </TableContainer>
+      ) : !result || result.items.length === 0 ? (
+        <EmptyState
+          icon={<FileUp className="h-5 w-5" aria-hidden="true" />}
+          title={
+            hasActiveFilters
+              ? "No candidate resumes match your filters"
+              : "No resumes uploaded yet"
+          }
+          description={
+            hasActiveFilters
+              ? "Try adjusting your search, job, or extraction status filters."
+              : "Upload PDF resumes for an active job to start processing and candidate extraction."
+          }
+          action={
+            hasActiveFilters ? (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setUploadOpen(true)}
+                leftIcon={
+                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                }
+              >
+                Upload resumes
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <TableContainer>
+          <TableScroll>
+            <Table aria-label="Resumes list">
+              <TableHeader>
+                <TableRow interactive={false}>
+                  <TableHead className="min-w-[230px] pl-5">Candidate</TableHead>
+                  <TableHead className="min-w-[180px]">Job</TableHead>
+                  <TableHead className="min-w-[125px]">Processing</TableHead>
+                  <TableHead className="min-w-[125px]">Extraction</TableHead>
+                  <TableHead className="min-w-[115px]">Uploaded</TableHead>
+                  <TableHead className="pr-5 text-right">Resume</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.items.map((candidate) => {
+                  const displayName = candidate.full_name ?? "Unnamed candidate";
+                  const latestResume = candidate.latest_resume;
+                  const processingMeta = latestResume
+                    ? PROCESSING_STATUS_META[latestResume.processing_status]
+                    : null;
+                  const extractionMeta =
+                    EXTRACTION_STATUS_META[candidate.extraction_status];
+                  const visibleSkills = candidate.skills.slice(0, 3);
+                  const hiddenSkillCount = Math.max(
+                    0,
+                    candidate.skills.length - visibleSkills.length
+                  );
+                  return (
+                    <TableRow key={candidate.id}>
+                      <TableCell className="pl-5">
+                        <div className="flex items-start gap-3">
+                          <Avatar
+                            value={candidate.full_name ?? candidate.email}
+                            size="md"
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              href={`/candidates/${candidate.id}`}
+                              className="block max-w-[220px] truncate text-sm font-semibold text-text-primary transition-colors hover:text-brand-700"
+                            >
+                              {displayName}
+                            </Link>
+                            <p className="max-w-[220px] truncate text-xs text-text-secondary">
+                              {candidate.email ?? "Email pending extraction"}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-text-muted tabular-nums">
+                              {candidate.resume_count}{" "}
+                              {candidate.resume_count === 1
+                                ? "resume"
+                                : "resumes"}
+                            </p>
+                            {visibleSkills.length > 0 ? (
+                              <div className="mt-1.5 flex max-w-[240px] flex-wrap gap-1">
+                                {visibleSkills.map((skill) => (
+                                  <Badge key={skill} size="sm" variant="neutral">
+                                    {skill}
+                                  </Badge>
+                                ))}
+                                {hiddenSkillCount > 0 ? (
+                                  <Tooltip
+                                    content={candidate.skills.slice(3).join(", ")}
+                                  >
+                                    <Badge size="sm" variant="brand">
+                                      +{hiddenSkillCount}
+                                    </Badge>
+                                  </Tooltip>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        {latestResume ? (
+                          <div className="min-w-0">
+                            <Link
+                              href={`/jobs/${latestResume.job_id}`}
+                              className="inline-flex max-w-[190px] items-center gap-1.5 text-sm font-medium text-text-body transition-colors hover:text-brand-700 hover:underline"
+                            >
+                              <Briefcase
+                                className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">
+                                {latestResume.job_title}
+                              </span>
+                            </Link>
+                            {latestResume.processed_at ? (
+                              <p className="mt-0.5 text-[11px] text-text-muted tabular-nums">
+                                Processed {formatDate(latestResume.processed_at)}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-text-muted">
+                            No resume
+                          </span>
+                        )}
+                      </TableCell>
+
+                      <TableCell>
+                        {processingMeta ? (
+                          <Badge size="sm" variant={processingMeta.variant} dot>
+                            {processingMeta.label}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-text-muted">—</span>
+                        )}
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge size="sm" variant={extractionMeta.variant} dot>
+                          {extractionMeta.label}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="whitespace-nowrap text-xs text-text-secondary tabular-nums">
+                        {formatDate(latestResume?.uploaded_at)}
+                      </TableCell>
+
+                      <TableCell className="pr-5 text-right whitespace-nowrap">
+                        {latestResume ? (
+                          <Link
+                            href={`/resumes/${latestResume.id}`}
+                            aria-label={`View resume for ${displayName}`}
+                            className={buttonVariants({
+                              variant: "outline",
+                              size: "sm",
+                            })}
+                          >
+                            View resume
+                            <ArrowRight
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-text-muted">
+                            Unavailable
+                          </span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableScroll>
+
+          <Pagination
+            page={result.page}
+            pageSize={result.page_size}
+            total={result.total}
+            totalPages={result.total_pages}
+            hasNext={result.has_next}
+            hasPrevious={result.has_previous}
+            itemLabel="candidates"
+            isLoading={isLoading}
+            onPageChange={(page) =>
+              setQuery((prev) => ({ ...prev, page }))
+            }
+            onPageSizeChange={(pageSize) =>
+              setQuery((prev) => ({ ...prev, pageSize, page: 1 }))
+            }
+          />
+        </TableContainer>
+      )}
+
+      {uploadOpen ? (
+        <UploadResumesDialog
+          jobs={jobs}
+          onClose={() => setUploadOpen(false)}
+          onUploaded={() => triggerRefresh()}
+        />
+      ) : null}
+    </div>
+  );
+}

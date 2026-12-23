@@ -24,6 +24,11 @@ from app.schemas.recruiter_workflow import (
 )
 from app.services.candidate_service import CandidateNotFoundError
 from app.services.job_service import JobNotFoundError
+from app.services.notification_service import (
+    emit_notifications_in_tx,
+    get_candidate_job_interviewer_ids,
+    get_org_admin_ids,
+)
 
 ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "new": frozenset({"shortlisted", "rejected", "withdrawn"}),
@@ -62,6 +67,36 @@ class RecruiterWorkflowService:
             repository.session
         )
 
+    def _workflow_recipients(
+        self,
+        *,
+        org_id: uuid.UUID,
+        job: Job,
+        candidate_id: uuid.UUID,
+        actor_user_id: uuid.UUID,
+        include_admins: bool = False,
+    ) -> list[uuid.UUID | None]:
+        interviewers = get_candidate_job_interviewer_ids(
+            self._repository.session,
+            org_id=org_id,
+            job_id=job.id,
+            candidate_id=candidate_id,
+            exclude_user_id=actor_user_id,
+        )
+        recipients: list[uuid.UUID | None] = [
+            job.created_by_user_id,
+            *interviewers,
+        ]
+        if include_admins:
+            recipients.extend(
+                get_org_admin_ids(
+                    self._repository.session,
+                    org_id,
+                    exclude_user_id=actor_user_id,
+                )
+            )
+        return recipients
+
     def add_to_shortlist(
         self,
         *,
@@ -69,7 +104,7 @@ class RecruiterWorkflowService:
         job_id: uuid.UUID,
         candidate_id: uuid.UUID,
     ) -> tuple[CandidateApplication, bool]:
-        org_id, _, _ = self._validate_context(
+        org_id, job, candidate = self._validate_context(
             current_user=current_user,
             job_id=job_id,
             candidate_id=candidate_id,
@@ -97,19 +132,40 @@ class RecruiterWorkflowService:
                 )
                 self._repository.add(application)
 
-            self._repository.add(
-                self._make_history(
-                    org_id=org_id,
-                    job_id=job_id,
-                    candidate_id=candidate_id,
-                    previous_status=previous_status,
-                    new_status="shortlisted",
-                    action="shortlist_added",
-                    reason=None,
-                    recruiter_user_id=current_user.id,
-                )
+            history = self._make_history(
+                org_id=org_id,
+                job_id=job_id,
+                candidate_id=candidate_id,
+                previous_status=previous_status,
+                new_status="shortlisted",
+                action="shortlist_added",
+                reason=None,
+                recruiter_user_id=current_user.id,
             )
+            self._repository.add(history)
             try:
+                self._repository.session.flush()
+                candidate_label = candidate.full_name or "Candidate"
+                emit_notifications_in_tx(
+                    self._repository.session,
+                    org_id=org_id,
+                    actor_user_id=current_user.id,
+                    recipient_user_ids=self._workflow_recipients(
+                        org_id=org_id,
+                        job=job,
+                        candidate_id=candidate_id,
+                        actor_user_id=current_user.id,
+                    ),
+                    notification_type="candidate_shortlisted",
+                    title="Candidate shortlisted",
+                    message=(
+                        f"{candidate_label} was shortlisted for '{job.title}'."
+                    ),
+                    related_entity_type="candidate",
+                    related_entity_id=candidate_id,
+                    action_url=f"/candidates/{candidate_id}",
+                    dedupe_key=f"workflow:{history.id}",
+                )
                 self._repository.commit()
             except IntegrityError:
                 self._repository.rollback()
@@ -130,7 +186,7 @@ class RecruiterWorkflowService:
         job_id: uuid.UUID,
         candidate_id: uuid.UUID,
     ) -> None:
-        org_id, _, _ = self._validate_context(
+        org_id, job, candidate = self._validate_context(
             current_user=current_user,
             job_id=job_id,
             candidate_id=candidate_id,
@@ -146,19 +202,40 @@ class RecruiterWorkflowService:
         previous_status = application.status
         application.status = "new"
         application.updated_at = func.now()
-        self._repository.add(
-            self._make_history(
-                org_id=org_id,
-                job_id=job_id,
-                candidate_id=candidate_id,
-                previous_status=previous_status,
-                new_status="new",
-                action="shortlist_removed",
-                reason=None,
-                recruiter_user_id=current_user.id,
-            )
+        history = self._make_history(
+            org_id=org_id,
+            job_id=job_id,
+            candidate_id=candidate_id,
+            previous_status=previous_status,
+            new_status="new",
+            action="shortlist_removed",
+            reason=None,
+            recruiter_user_id=current_user.id,
         )
+        self._repository.add(history)
         try:
+            self._repository.session.flush()
+            candidate_label = candidate.full_name or "Candidate"
+            emit_notifications_in_tx(
+                self._repository.session,
+                org_id=org_id,
+                actor_user_id=current_user.id,
+                recipient_user_ids=self._workflow_recipients(
+                    org_id=org_id,
+                    job=job,
+                    candidate_id=candidate_id,
+                    actor_user_id=current_user.id,
+                ),
+                notification_type="candidate_removed_from_shortlist",
+                title="Candidate removed from shortlist",
+                message=(
+                    f"{candidate_label} was removed from the shortlist for '{job.title}'."
+                ),
+                related_entity_type="candidate",
+                related_entity_id=candidate_id,
+                action_url=f"/candidates/{candidate_id}",
+                dedupe_key=f"workflow:{history.id}",
+            )
             self._repository.commit()
         except Exception:
             self._repository.rollback()
@@ -191,7 +268,7 @@ class RecruiterWorkflowService:
         candidate_id: uuid.UUID,
         payload: CandidateStatusUpdate,
     ) -> CandidateApplication | None:
-        org_id, _, _ = self._validate_context(
+        org_id, job, candidate = self._validate_context(
             current_user=current_user,
             job_id=job_id,
             candidate_id=candidate_id,
@@ -232,6 +309,30 @@ class RecruiterWorkflowService:
             )
             self._repository.add(history)
             try:
+                self._repository.session.flush()
+                candidate_label = candidate.full_name or "Candidate"
+                emit_notifications_in_tx(
+                    self._repository.session,
+                    org_id=org_id,
+                    actor_user_id=current_user.id,
+                    recipient_user_ids=self._workflow_recipients(
+                        org_id=org_id,
+                        job=job,
+                        candidate_id=candidate_id,
+                        actor_user_id=current_user.id,
+                        include_admins=target_status in {"selected", "hired"},
+                    ),
+                    notification_type="candidate_status_changed",
+                    title="Candidate status updated",
+                    message=(
+                        f"{candidate_label} moved from '{current_status}' to "
+                        f"'{target_status}' for '{job.title}'."
+                    ),
+                    related_entity_type="candidate",
+                    related_entity_id=candidate_id,
+                    action_url=f"/candidates/{candidate_id}",
+                    dedupe_key=f"workflow:{history.id}",
+                )
                 self._repository.commit()
             except IntegrityError:
                 self._repository.rollback()
@@ -253,7 +354,7 @@ class RecruiterWorkflowService:
         candidate_id: uuid.UUID,
         payload: DecisionCreate,
     ) -> tuple[CandidateApplication, CandidateApplicationHistory | None]:
-        org_id, _, _ = self._validate_context(
+        org_id, job, candidate = self._validate_context(
             current_user=current_user,
             job_id=job_id,
             candidate_id=candidate_id,
@@ -296,6 +397,31 @@ class RecruiterWorkflowService:
             )
             self._repository.add(history)
             try:
+                self._repository.session.flush()
+                candidate_label = candidate.full_name or "Candidate"
+                decision_label = payload.decision.replace("_", " ")
+                emit_notifications_in_tx(
+                    self._repository.session,
+                    org_id=org_id,
+                    actor_user_id=current_user.id,
+                    recipient_user_ids=self._workflow_recipients(
+                        org_id=org_id,
+                        job=job,
+                        candidate_id=candidate_id,
+                        actor_user_id=current_user.id,
+                        include_admins=target_status in {"selected", "hired"},
+                    ),
+                    notification_type="hiring_decision_recorded",
+                    title=f"Hiring decision: {decision_label}",
+                    message=(
+                        f"{candidate_label} was marked '{target_status}' "
+                        f"({decision_label}) for '{job.title}'."
+                    ),
+                    related_entity_type="candidate",
+                    related_entity_id=candidate_id,
+                    action_url=f"/candidates/{candidate_id}",
+                    dedupe_key=f"workflow:{history.id}",
+                )
                 self._repository.commit()
             except IntegrityError:
                 self._repository.rollback()

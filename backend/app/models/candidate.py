@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from app.models.candidate_application_history import (
         CandidateApplicationHistory,
     )
+    from app.models.interview import Interview
     from app.models.organization import Organization
     from app.models.resume import Resume
 
@@ -62,6 +63,11 @@ class Candidate(Base):
     candidate_application_history: Mapped[
         list[CandidateApplicationHistory]
     ] = relationship(
+        back_populates="candidate",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    interviews: Mapped[list[Interview]] = relationship(
         back_populates="candidate",
         cascade="all, delete-orphan",
         passive_deletes=True,

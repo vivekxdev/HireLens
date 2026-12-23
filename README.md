@@ -1084,6 +1084,70 @@ This returns `201 Created` where `application.status` is `interview` and `histor
 - History is intentionally append-only and retains the actor UUID after user deletion; it is not linked to `users`. Job archival hides the job and its workflow routes, and there is no history pagination or update/delete endpoint in this phase. Association is evaluated from the current `resumes` rows, so a pair with no remaining resume associated with the job is rejected.
 - Key files: `alembic/versions/0006_recruiter_workflow.py`, `app/models/candidate_application.py`, `app/models/candidate_application_history.py`, `app/repositories/candidate_application_repository.py`, `app/services/recruiter_workflow_service.py`, `app/schemas/recruiter_workflow.py`, and `app/api/v1/endpoints/recruiter_workflow.py`. Tests: `tests/test_recruiter_workflow.py` plus updated `tests/conftest.py` and `tests/test_schema.py`.
 
+### Notifications API (`/api/v1/notifications`, Phase 13)
+
+Phase 13 adds an organization-scoped, recipient-isolated **in-app notifications** system using migration `0009_notifications`, with notification types extended by `0011_notification_types`. No email, SMS, WhatsApp, browser push, or external delivery providers are used.
+
+#### Supported notification types
+
+- Interviews: `interview_scheduled`, `interview_rescheduled`, `interview_cancelled`, `interview_completed`, `interview_no_show`
+- Candidates & resumes: `candidate_added`, `candidate_shortlisted`, `candidate_removed_from_shortlist`, `candidate_status_changed`, `hiring_decision_recorded`, `resume_processing_completed`, `resume_processing_failed`
+- Jobs: `job_created`, `job_status_changed`, `job_archived`
+- Team: `team_member_added`
+
+#### Recipient-selection & safety rules
+
+- **No self-notifications:** the actor performing an action is always excluded from recipient lists.
+- **No broad org-wide spam:** events target only relevant owners/stakeholders:
+  - `interview_scheduled`: assigned `interviewer_user_id`.
+  - `interview_rescheduled`: previous interviewer, new interviewer, and interview creator.
+  - `interview_cancelled`, `interview_completed`, `interview_no_show`: assigned interviewer and interview creator.
+  - Candidate shortlist/status/decision events: owning job creator (`job.created_by_user_id`) and distinct interviewers assigned to non-cancelled interviews for that `(job_id, candidate_id)`. Organization `admin` users are additionally included only for `selected` and `hired` transitions.
+  - `candidate_added` (resume upload): job creator and organization `admin` users (excluding uploader).
+  - `resume_processing_completed` / `resume_processing_failed`: uploader and job creator (background processing has no actor).
+  - `job_created`: organization `admin` users (excluding actor).
+  - `job_status_changed` (open/closed) and `job_archived`: job creator and organization `admin` users (excluding actor).
+  - `team_member_added`: the newly added user receives a welcome notification at `/dashboard`; the admin actor is excluded.
+- **Transaction & duplicate safety:** notifications are staged inside the same database transaction as the owning business mutation using per-recipient SQLAlchemy `SAVEPOINT`s (`begin_nested()`). A partial unique index on `(recipient_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL` prevents duplicate inserts on retries without rolling back business operations.
+- **Safe navigation & PII minimization:** `action_url` accepts only relative internal paths starting with `/` (rejects `//`, `://`, and `\`). Messages omit emails, passwords, tokens, and raw resume text.
+
+#### Endpoints
+
+All endpoints require a Bearer JWT and strictly scope queries to `(current_user.org_id, current_user.id)`. Supplying another user's or another organization's notification UUID returns `404`.
+
+| Method | Path | Success | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/notifications` | `200` | Paginated inbox ordered newest first (`page`, `page_size`, `status=all\|unread\|read`, `type`, `search`); includes `unread_count` |
+| `GET` | `/api/v1/notifications/unread-count` | `200` | Current user's unread count (`{ "unread_count": int }`) |
+| `GET` | `/api/v1/notifications/{notification_id}` | `200` | Fetch one notification belonging to the current user |
+| `PATCH` | `/api/v1/notifications/{notification_id}/read` | `200` | Mark one notification as read (idempotent) |
+| `PATCH` | `/api/v1/notifications/read-all` | `200` | Mark all unread notifications for the current user as read (`{ "updated_count", "unread_count" }`) |
+| `DELETE` | `/api/v1/notifications/{notification_id}` | `204` | Delete one notification belonging to the current user |
+| `DELETE` | `/api/v1/notifications` | `204` | Clear all notifications belonging to the current user |
+
+#### Frontend & known limitations
+
+- `/notifications` includes status tabs (`All` / `Unread` / `Read`), event type filter, debounced search, relative timestamps, safe entity navigation, mark read / mark all read, delete confirmation, clear-all confirmation, pagination, and loading/empty/error states.
+- The app shell (`NotificationsProvider`) fetches unread count on mount, on window focus, and every 60 seconds while the tab is visible; sidebar and header display a compact badge capped at `99+` (hidden at `0`). The header bell opens a recent-notifications dropdown with mark-read/mark-all actions and safe navigation; unread-count API failures never break the shell.
+- Limitations: in-app delivery only (no real-time WebSocket push or email/SMS digests); notifications are generated for mutations executed through the API services (`job_service`, `interview_service`, `recruiter_workflow_service`, `resume_service`) and team member creation (`users` routes), not retroactive historical events.
+
+Key files: `alembic/versions/0009_notifications.py`, `alembic/versions/0011_notification_types.py`, `app/models/notification.py`, `app/schemas/notification.py`, `app/repositories/notification_repository.py`, `app/services/notification_service.py`, `app/services/resume_service.py`, `app/api/v1/endpoints/notifications.py`, `app/api/routes/users.py`, `tests/test_notifications.py`, `frontend/src/lib/notifications/*`, `frontend/src/components/notifications/*`, `frontend/src/app/(app)/notifications/page.tsx`, `frontend/src/test/notifications-page.test.tsx`, and `frontend/src/test/notifications-dropdown.test.tsx`.
+
+### Extraction verification & hardening (Phase 14)
+
+Phase 14 audited and verified the end-to-end resume processing, Celery worker, AI provider, PII separation, schema validation, matching integration, and frontend status flows.
+
+- **Pipeline separation:** PDF validation, SHA-256 duplicate protection, `pypdf` text extraction, PII redaction, and deterministic matching run locally without any LLM. Structured profile extraction (`resumes.extract`) calls the configured AI provider only when an API key is configured.
+- **Current AI provider status:** `AI_PROVIDER=openai` (`gpt-4o-mini`) is the default; `gemini` remains optional and inactive (`requirements-gemini.txt` is not installed by default). When `OPENAI_API_KEY` is unset or blank, `resumes.extract` dispatch is safely skipped and resumes report `extraction_status="not_started"`. **Live LLM extraction remains unverified** until an authorized `OPENAI_API_KEY` is supplied.
+- **Worker image parity:** Rebuilding the Docker Compose worker (`docker compose up -d --build worker`) is required whenever `backend/app/workers` or AI extraction code changes so both `resumes.process` and `resumes.extract` are registered. Phase 14 rebuilt `hirelens-worker-1` after finding a stale pre-Task-6 image that only registered `resumes.process`.
+- **Reliability & hardening:**
+  - `AIExtractionService.record_enqueue_failure` skips creating an `enqueue_failed` attempt when a non-stale `processing` attempt is already active, preventing duplicate enqueue errors from masking in-flight extraction status.
+  - Permanent PDF errors (`Invalid or corrupted PDF`, `Encrypted PDFs are not supported`, `No extractable text found; the PDF may be scanned or image-only`, page/text limits) fail immediately without retrying.
+  - Scanned/image-only PDFs are **not** supported (no OCR pipeline).
+  - Resume content is treated strictly as untrusted JSON data (`resume_text`) under `resume-extraction-v1` with PII redacted prior to any provider call; structured outputs are validated against strict `extra="forbid"` Pydantic schemas (`ResumeProfile`).
+  - Matching reads only valid completed `ResumeProfile` records and surfaces `no_extraction`, `extraction_pending`, `extraction_processing`, `extraction_failed`, or `extraction_invalid` with `overall_score=null` (never zero-scored or auto-rejected).
+  - No manual HTTP retry endpoint exists for failed AI extraction; retries are automatic only for transient Celery errors with capped exponential backoff.
+
 ### Downgrade and re-upgrade
 
 ```powershell
@@ -1104,6 +1168,67 @@ CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
 That is what covers Neon, other managed Postgres databases, and existing local volumes. The init script is only a local convenience.
+
+## Production deployment & recovery (Phase 9B)
+
+Current Alembic head: **`0011_notification_types (head)`** (includes `0010_auth_verification` for email OTP verification, password reset, `user_sessions`, `token_version`, and `auth_rate_limits`, and `0011_notification_types` for resume/candidate/team notifications).
+
+### Required production environment variables
+
+Configure separately from development (never commit `.env` or expose backend secrets to the frontend):
+
+- **Backend (required):** `APP_ENV=production`, `DATABASE_URL` (TLS-enabled PostgreSQL 16 with `pgvector`), `REDIS_URL`, `JWT_SECRET` (unique >=32 random chars), `CORS_ORIGINS` (exact HTTPS frontend origin(s), no wildcards), `TRUSTED_HOSTS` (exact API hostname(s), optional but recommended), `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL`, `SMTP_USE_TLS=true` (or `SMTP_USE_SSL=true`), `SMTP_USERNAME` + `SMTP_PASSWORD` (together if auth required).
+- **Backend (storage & workers):** `STORAGE_BACKEND=local` requires `UPLOAD_DIR` to point to a **persistent shared volume** mounted identically into both the API and Celery worker containers so uploaded resumes survive deploys and are readable by workers.
+- **Backend (optional AI extraction):** `AI_PROVIDER=openai`, `OPENAI_API_KEY` (leave unset to skip LLM extraction safely; `gemini` remains inactive unless `requirements-gemini.txt` is installed).
+- **Frontend (public only):** `NEXT_PUBLIC_API_BASE_URL` pointing to the deployed HTTPS FastAPI origin (no trailing slash). Never pass `JWT_SECRET`, `DATABASE_URL`, `SMTP_PASSWORD`, or AI API keys to `NEXT_PUBLIC_*`.
+
+### Health & readiness probes
+
+- `GET /health` — liveness probe (`200 {"status": "ok"}`, no DB dependency).
+- `GET /health/ready` — readiness probe (`200 {"status": "ok", "database": "ok"}` when PostgreSQL responds to `SELECT 1`, or `503 {"status": "degraded", "database": "unavailable"}` without leaking internal errors).
+
+### Deployment sequence
+
+1. Build and start infrastructure (`db`, `redis`, `worker`), keeping named volumes intact:
+   ```powershell
+   docker compose up -d --build db redis worker
+   ```
+2. Run database migrations and verify zero drift before starting/routing traffic to the API:
+   ```powershell
+   cd backend
+   .\.venv\Scripts\alembic.exe upgrade head
+   .\.venv\Scripts\alembic.exe current
+   .\.venv\Scripts\alembic.exe check
+   ```
+3. Start FastAPI behind HTTPS/reverse proxy with multiple workers as appropriate (omit `--reload` in production):
+   ```powershell
+   uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+   ```
+4. Build and start Next.js cleanly (never run `next dev` and `next build` concurrently against `frontend/.next`):
+   ```powershell
+   cd frontend
+   npm ci
+   npm run build
+   npm run start
+   ```
+
+### Backup, restore & recovery
+
+- **PostgreSQL backup (custom format):**
+  ```powershell
+  docker compose exec -T db pg_dump -U hirelens -Fc hirelens > hirelens_backup.dump
+  ```
+- **PostgreSQL restore (to a target database):**
+  ```powershell
+  docker compose exec -T db pg_restore -U hirelens -d hirelens --clean --if-exists < hirelens_backup.dump
+  ```
+- **Uploaded resume files:** Back up the `UPLOAD_DIR` volume (`./backend/uploads` locally) alongside the database dump so `resumes.storage_key` references remain consistent.
+- **Worker recovery:** `docker compose restart worker` (or `docker compose up -d --build worker` after backend/worker code changes). Verify registered tasks (`resumes.process`, `resumes.extract`) with:
+  ```powershell
+  docker compose exec -T worker celery -A app.workers.celery_app:celery_app inspect registered
+  docker compose exec -T worker celery -A app.workers.celery_app:celery_app inspect ping
+  ```
+- **Known production blockers (must be supplied before go-live):** real SMTP provider credentials (external email delivery not yet tested), persistent shared `UPLOAD_DIR` volume or future object storage backend, optional `OPENAI_API_KEY` (live LLM extraction remains unverified), HTTPS reverse proxy / domain TLS termination, and explicit production `CORS_ORIGINS` / `TRUSTED_HOSTS`.
 
 ## Stop and reset
 

@@ -1,6 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+import uuid
+from datetime import datetime
 
-from app.schemas.user import NormalizedEmail
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.core.security import OTP_LENGTH
+from app.schemas.user import NormalizedEmail, UserRole
 
 
 class RegisterRequest(BaseModel):
@@ -26,6 +30,76 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class VerifyEmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+    code: str = Field(min_length=OTP_LENGTH, max_length=OTP_LENGTH, pattern=r"^\d{6}$")
+
+
+class ResendVerificationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+
+
+class ForgotPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+
+
+class ResetPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+    code: str = Field(min_length=OTP_LENGTH, max_length=OTP_LENGTH, pattern=r"^\d{6}$")
+    new_password: str = Field(min_length=8)
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
 class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class OrganizationSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+
+
+class AccountRead(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
+    role: UserRole
+    org_id: uuid.UUID
+    organization: OrganizationSummary
+    email_verified: bool
+    email_verified_at: datetime | None
+    created_at: datetime
+
+
+class UserSessionRead(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    last_used_at: datetime | None
+    expires_at: datetime
+    is_current: bool
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
+class ChangePasswordResponse(BaseModel):
+    message: str
     access_token: str
     token_type: str = "bearer"

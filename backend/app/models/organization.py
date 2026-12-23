@@ -15,8 +15,12 @@ if TYPE_CHECKING:
     from app.models.candidate_application_history import (
         CandidateApplicationHistory,
     )
+    from app.models.interview import Interview
+    from app.models.interview_feedback import InterviewFeedback
     from app.models.job import Job
+    from app.models.notification import Notification
     from app.models.resume import Resume
+    from app.models.template import Template
     from app.models.upload_batch import UploadBatch
     from app.models.user import User
 
@@ -70,6 +74,26 @@ class Organization(Base):
     candidate_application_history: Mapped[
         list[CandidateApplicationHistory]
     ] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    interviews: Mapped[list[Interview]] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    interview_feedback: Mapped[list[InterviewFeedback]] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    templates: Mapped[list[Template]] = relationship(
+        back_populates="organization",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    notifications: Mapped[list[Notification]] = relationship(
         back_populates="organization",
         cascade="all, delete-orphan",
         passive_deletes=True,

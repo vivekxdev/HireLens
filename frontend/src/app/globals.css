@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* -------------------------------------------------------------------------
+   * Brand palette (Indigo / Violet primary accent)
+   * ----------------------------------------------------------------------- */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --color-brand-950: #1e1b4b;
+
+  /* Secondary accent (Violet) */
+  --color-accent-50: #f5f3ff;
+  --color-accent-100: #ede9fe;
+  --color-accent-200: #ddd6fe;
+  --color-accent-500: #8b5cf6;
+  --color-accent-600: #7c3aed;
+  --color-accent-700: #6d28d9;
+
+  /* -------------------------------------------------------------------------
+   * Surfaces, backgrounds & borders (Premium Light SaaS)
+   * ----------------------------------------------------------------------- */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --color-surface-hover: #f1f5f9;
+
+  --color-border-subtle: #e2e8f0;
+  --color-border-default: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-focus: #6366f1;
+
+  /* -------------------------------------------------------------------------
+   * Text hierarchy
+   * ----------------------------------------------------------------------- */
+  --color-text-primary: #0f172a;
+  --color-text-body: #334155;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-text-inverse: #ffffff;
+
+  /* -------------------------------------------------------------------------
+   * Semantic status colors (Emerald, Amber, Red, Sky)
+   * ----------------------------------------------------------------------- */
+  --color-success-50: #ecfdf5;
+  --color-success-200: #a7f3d0;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+  --color-success-900: #064e3b;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-200: #fde68a;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-800: #92400e;
+  --color-warning-900: #78350f;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-200: #fecaca;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-danger-800: #991b1b;
+  --color-danger-900: #7f1d1d;
+
+  --color-info-50: #f0f9ff;
+  --color-info-200: #bae6fd;
+  --color-info-600: #0284c7;
+  --color-info-700: #0369a1;
+  --color-info-900: #0c4a6e;
+
+  /* -------------------------------------------------------------------------
+   * Typography
+   * ----------------------------------------------------------------------- */
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+
+  --text-page-title: 1.5rem;
+  --text-section-title: 1rem;
+  --text-body: 0.875rem;
+  --text-caption: 0.75rem;
+  --text-micro: 0.6875rem;
+
+  /* -------------------------------------------------------------------------
+   * Border radii (10–14px system)
+   * ----------------------------------------------------------------------- */
+  --radius-control: 0.625rem; /* 10px: buttons, inputs, selects, alerts */
+  --radius-card: 0.75rem;     /* 12px: cards, panels, tables, toasts */
+  --radius-dialog: 0.875rem;  /* 14px: modals, dialogs, popovers */
+  --radius-pill: 9999px;
+
+  /* -------------------------------------------------------------------------
+   * Elevation / shadows (subtle and restrained)
+   * ----------------------------------------------------------------------- */
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.03),
+    0 1px 3px 0 rgb(15 23 42 / 0.05);
+  --shadow-card-hover: 0 2px 6px -1px rgb(15 23 42 / 0.06),
+    0 4px 12px -2px rgb(15 23 42 / 0.06);
+  --shadow-popover: 0 8px 24px -4px rgb(15 23 42 / 0.1),
+    0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --shadow-dialog: 0 20px 48px -12px rgb(15 23 42 / 0.18),
+    0 4px 16px -4px rgb(15 23 42 / 0.08);
+}
+
+:root {
+  color-scheme: light;
+  /* Non-color runtime tokens usable across arbitrary CSS & transitions */
+  --hl-ring-brand: rgb(99 102 241 / 0.18);
+  --hl-ring-danger: rgb(239 68 68 / 0.18);
+  --hl-ring-neutral: rgb(100 116 139 / 0.16);
+  --hl-duration-fast: 120ms;
+  --hl-duration-base: 180ms;
+  --hl-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --hl-space-page-x: 1.5rem;
+  --hl-space-card: 1.25rem;
+  --hl-space-section: 1.5rem;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--color-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--color-brand-100);
+  color: var(--color-brand-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.auth-hero-pattern {
+  background-color: #0f172a;
+  background-image:
+    radial-gradient(at 15% 20%, rgba(99, 102, 241, 0.28) 0px, transparent 50%),
+    radial-gradient(at 85% 80%, rgba(139, 92, 246, 0.2) 0px, transparent 50%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}

@@ -236,6 +236,13 @@ class AIExtractionService:
             if latest is not None and latest.extraction_status == "completed":
                 self._repository.rollback()
                 return "already_completed"
+            if latest is not None and latest.extraction_status == "processing":
+                latest_updated = _aware_utc(latest.updated_at or latest.created_at)
+                if (
+                    datetime.now(timezone.utc) - latest_updated
+                ).total_seconds() < self._settings.ai_extraction_stale_seconds:
+                    self._repository.rollback()
+                    return "already_processing"
             attempt_number = self._repository.next_attempt_number(resume_id)
             extraction = self._repository.create_processing_attempt(
                 org_id=resume.org_id,

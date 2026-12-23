@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 SUPPORTED_AI_PROVIDERS: tuple[str, ...] = ("openai", "gemini")
+SUPPORTED_APP_ENVS: tuple[str, ...] = ("development", "test", "production")
 DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -43,11 +44,24 @@ class Settings(BaseSettings):
     test_database_url: str = (
         "postgresql+psycopg://hirelens:hirelens_dev_password@localhost:5432/hirelens_test"
     )
+    app_env: str = "development"
     jwt_secret: str
     jwt_expire_minutes: int = 30
+    session_expire_days: int = Field(default=7, ge=1, le=90)
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: list(DEFAULT_CORS_ORIGINS)
     )
+    trusted_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+    smtp_from_email: str | None = None
+    smtp_from_name: str = "HireLens"
+    smtp_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
     redis_url: str = "redis://localhost:6379/0"
     upload_dir: Path = BACKEND_DIR / "uploads"
@@ -105,6 +119,77 @@ class Settings(BaseSettings):
     match_weight_education: int = Field(default=10, ge=0, le=100)
     match_weight_certifications: int = Field(default=5, ge=0, le=100)
     match_skill_aliases: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("app_env")
+    @classmethod
+    def _validate_app_env(cls, value: str) -> str:
+        env = (value or "").strip().lower()
+        if env not in SUPPORTED_APP_ENVS:
+            supported = ", ".join(SUPPORTED_APP_ENVS)
+            raise ValueError(
+                f"Unsupported APP_ENV: {value!r}. Supported environments: {supported}"
+            )
+        return env
+
+    @field_validator("smtp_host", "smtp_username", "smtp_from_email", mode="before")
+    @classmethod
+    def _strip_optional_smtp_strings(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return value
+
+    @field_validator("smtp_from_email")
+    @classmethod
+    def _normalize_smtp_from_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.lower()
+
+    @field_validator("smtp_from_name")
+    @classmethod
+    def _validate_smtp_from_name(cls, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            raise ValueError("SMTP_FROM_NAME must not be blank")
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_smtp_settings(self) -> Settings:
+        if self.smtp_use_tls and self.smtp_use_ssl:
+            raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled")
+        has_username = bool(self.smtp_username)
+        has_password = bool(self.smtp_password)
+        if has_username != has_password:
+            raise ValueError(
+                "SMTP_USERNAME and SMTP_PASSWORD must be provided together"
+            )
+        if self.smtp_from_email is not None:
+            local_part, separator, domain = self.smtp_from_email.partition("@")
+            if (
+                not separator
+                or not local_part
+                or not domain
+                or "." not in domain
+                or any(char.isspace() for char in self.smtp_from_email)
+            ):
+                raise ValueError("SMTP_FROM_EMAIL must be a valid email address")
+        if bool(self.smtp_host) != bool(self.smtp_from_email):
+            raise ValueError(
+                "SMTP_HOST and SMTP_FROM_EMAIL must be configured together"
+            )
+        if self.app_env == "production":
+            if not self.smtp_host or not self.smtp_from_email:
+                raise ValueError(
+                    "Production requires SMTP_HOST and SMTP_FROM_EMAIL to be configured"
+                )
+            if not (self.smtp_use_tls or self.smtp_use_ssl):
+                raise ValueError(
+                    "Production SMTP requires SMTP_USE_TLS or SMTP_USE_SSL"
+                )
+        return self
 
     @field_validator("jwt_secret")
     @classmethod
@@ -196,6 +281,45 @@ class Settings(BaseSettings):
                 normalized = f"{normalized}:{port}"
             if normalized not in cleaned:
                 cleaned.append(normalized)
+        return cleaned
+
+    @field_validator("trusted_hosts", mode="before")
+    @classmethod
+    def _validate_trusted_hosts(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                try:
+                    value = json.loads(raw)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        "TRUSTED_HOSTS must be a JSON array or comma-separated list of hosts"
+                    ) from exc
+            else:
+                value = [part.strip() for part in raw.split(",") if part.strip()]
+        if isinstance(value, tuple):
+            value = list(value)
+        if not isinstance(value, list):
+            raise ValueError(
+                "TRUSTED_HOSTS must be a JSON array or comma-separated list of hosts"
+            )
+        cleaned: list[str] = []
+        for item in value:
+            if not isinstance(item, str):
+                raise ValueError("TRUSTED_HOSTS entries must be strings")
+            host = item.strip().lower()
+            if not host:
+                raise ValueError("TRUSTED_HOSTS entries must not be blank")
+            if "://" in host or "/" in host or "@" in host or any(c.isspace() for c in host):
+                raise ValueError(
+                    "TRUSTED_HOSTS entries must be hostnames without schemes, paths, or user info"
+                )
+            if host not in cleaned:
+                cleaned.append(host)
         return cleaned
 
     @field_validator("match_skill_aliases", mode="after")

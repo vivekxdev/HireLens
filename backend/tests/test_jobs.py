@@ -4,6 +4,7 @@ import uuid
 import pytest
 from sqlalchemy import select
 
+from auth_helpers import register_and_verify
 from app.models import Job, JobRequirement
 
 PASSWORD = "correct-horse-battery"
@@ -17,16 +18,12 @@ def _register(
     password: str = PASSWORD,
     organization_name: str = "Acme",
 ):
-    response = client.post(
-        "/auth/register",
-        json={
-            "email": email,
-            "password": password,
-            "organization_name": organization_name,
-        },
+    return register_and_verify(
+        client,
+        email=email,
+        password=password,
+        organization_name=organization_name,
     )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 def _login(

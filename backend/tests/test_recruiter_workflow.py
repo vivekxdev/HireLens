@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from auth_helpers import register_and_verify
 from app.models import (
     Candidate,
     CandidateApplication,
@@ -72,16 +73,12 @@ def _register(
     email: str = "admin@acme.example.com",
     organization_name: str = "Acme",
 ):
-    response = client.post(
-        "/auth/register",
-        json={
-            "email": email,
-            "password": PASSWORD,
-            "organization_name": organization_name,
-        },
+    return register_and_verify(
+        client,
+        email=email,
+        password=PASSWORD,
+        organization_name=organization_name,
     )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 def _login(client, email: str = "admin@acme.example.com") -> str:

@@ -1,17 +1,25 @@
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import jwt as pyjwt
 from sqlalchemy import func, select
 
+from auth_helpers import register_and_verify
 from app.core.config import get_settings
-from app.core.security import create_access_token, verify_password
-from app.models import Organization, User
+from app.core.security import (
+    OTP_EXPIRE_MINUTES,
+    OTP_MAX_ATTEMPTS,
+    create_access_token,
+    hash_otp_code,
+    verify_password,
+)
+from app.models import AuthOtp, Organization, User, UserSession
+from app.services.email_service import get_captured_emails
 
 PASSWORD = "correct-horse-battery"
 
 
-def _register(
+def _register_unverified(
     client,
     *,
     email: str = "admin@acme.example.com",
@@ -28,6 +36,21 @@ def _register(
     )
     assert response.status_code == 201, response.text
     return response.json()
+
+
+def _register(
+    client,
+    *,
+    email: str = "admin@acme.example.com",
+    password: str = PASSWORD,
+    organization_name: str = "Acme",
+):
+    return register_and_verify(
+        client,
+        email=email,
+        password=password,
+        organization_name=organization_name,
+    )
 
 
 def _login(client, email: str, password: str):
@@ -77,6 +100,7 @@ def test_register_creates_org_and_admin_user(client, db_session):
     assert body["email"] == "admin@acme.example.com"
     assert body["role"] == "admin"
     assert set(body) == {"id", "org_id", "email", "role", "created_at"}
+    assert "access_token" not in body
     _assert_no_password_fields(body)
 
     user = db_session.scalar(select(User).where(User.id == uuid.UUID(body["id"])))
@@ -87,9 +111,37 @@ def test_register_creates_org_and_admin_user(client, db_session):
     assert user.org_id == organization.id
     assert user.email == "admin@acme.example.com"
     assert user.role == "admin"
+    assert user.email_verified_at is None
+    assert user.token_version == 1
     assert user.password_hash != PASSWORD
     assert user.password_hash.startswith("$argon2id$")
     assert verify_password(PASSWORD, user.password_hash)
+
+    captured = get_captured_emails()
+    assert len(captured) == 1
+    assert captured[0].to == "admin@acme.example.com"
+    assert captured[0].kind == "email_verification"
+    code = next(
+        token
+        for token in captured[0].text_body.replace(".", " ").split()
+        if len(token) == 6 and token.isdigit()
+    )
+    assert code in captured[0].html_body
+
+    otp = db_session.scalar(
+        select(AuthOtp).where(AuthOtp.user_id == user.id)
+    )
+    assert otp is not None
+    assert otp.org_id == organization.id
+    assert otp.purpose == "email_verification"
+    assert otp.code_hash != code
+    assert otp.code_hash == hash_otp_code(code, "email_verification")
+    assert otp.attempt_count == 0
+    assert otp.consumed_at is None
+    assert otp.invalidated_at is None
+    assert otp.expires_at - otp.created_at == timedelta(
+        minutes=OTP_EXPIRE_MINUTES
+    )
 
 
 def test_register_rejects_short_password(client):
@@ -120,7 +172,21 @@ def test_register_duplicate_email(client, db_session):
     assert db_session.scalar(select(func.count()).select_from(User)) == 1
 
 
-def test_login_returns_short_lived_jwt_with_claims(client):
+def test_unverified_login_is_rejected_generic_and_creates_no_session(
+    client, db_session
+):
+    _register_unverified(client)
+
+    response = _login(client, "admin@acme.example.com", PASSWORD)
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "Email address is not verified. Please verify your email before signing in."
+    )
+    assert "access_token" not in response.json()
+    assert db_session.scalar(select(func.count()).select_from(UserSession)) == 0
+
+
+def test_login_returns_short_lived_jwt_with_claims(client, db_session):
     created = _register(client)
     response = _login(client, "  ADMIN@acme.example.com ", PASSWORD)
     assert response.status_code == 200, response.text
@@ -137,7 +203,18 @@ def test_login_returns_short_lived_jwt_with_claims(client):
     assert payload["sub"] == created["id"]
     assert payload["org_id"] == created["org_id"]
     assert payload["role"] == "admin"
+    assert payload["ver"] == 1
+    assert isinstance(payload["sid"], str)
     assert payload["exp"] - payload["iat"] == settings.jwt_expire_minutes * 60
+
+    session = db_session.get(UserSession, uuid.UUID(payload["sid"]))
+    assert session is not None
+    assert str(session.user_id) == created["id"]
+    assert str(session.org_id) == created["org_id"]
+    assert session.revoked_at is None
+    assert session.expires_at - session.created_at == timedelta(
+        days=settings.session_expire_days
+    )
 
 
 def test_login_wrong_password_and_unknown_email_share_generic_error(client):
@@ -184,6 +261,104 @@ def test_me_rejects_expired_and_tampered_tokens(client):
     header, payload, signature = valid.split(".")
     tampered = f"{header}.{payload}.{'A' * len(signature)}"
     assert client.get("/auth/me", headers=_headers(tampered)).status_code == 401
+
+
+def test_unverified_user_token_is_rejected(client):
+    created = _register_unverified(client)
+    token = create_access_token(
+        user_id=uuid.UUID(created["id"]),
+        org_id=uuid.UUID(created["org_id"]),
+        role="admin",
+    )
+    assert client.get("/auth/me", headers=_headers(token)).status_code == 401
+
+
+def test_legacy_verified_token_is_compatible_until_token_version_changes(
+    client, db_session
+):
+    created = _register(client)
+    user_id = uuid.UUID(created["id"])
+    org_id = uuid.UUID(created["org_id"])
+    legacy_token = create_access_token(
+        user_id=user_id,
+        org_id=org_id,
+        role="admin",
+    )
+    assert client.get("/auth/me", headers=_headers(legacy_token)).status_code == 200
+
+    user = db_session.get(User, user_id)
+    assert user is not None
+    user.token_version = 2
+    db_session.commit()
+    assert client.get("/auth/me", headers=_headers(legacy_token)).status_code == 401
+
+    new_token = _token(client)
+    payload = pyjwt.decode(
+        new_token,
+        get_settings().jwt_secret,
+        algorithms=["HS256"],
+    )
+    assert payload["ver"] == 2
+    assert "sid" in payload
+    assert client.get("/auth/me", headers=_headers(new_token)).status_code == 200
+
+
+def test_revoked_or_mismatched_version_session_tokens_are_rejected(
+    client, db_session
+):
+    created = _register(client)
+    user_id = uuid.UUID(created["id"])
+    org_id = uuid.UUID(created["org_id"])
+    token = _token(client)
+    payload = pyjwt.decode(token, get_settings().jwt_secret, algorithms=["HS256"])
+
+    mismatched = create_access_token(
+        user_id=user_id,
+        org_id=org_id,
+        role="admin",
+        token_version=2,
+        session_id=uuid.UUID(payload["sid"]),
+    )
+    assert (
+        client.get("/auth/me", headers=_headers(mismatched)).status_code == 401
+    )
+
+    session = db_session.get(UserSession, uuid.UUID(payload["sid"]))
+    assert session is not None
+    session.revoked_at = datetime.now(timezone.utc)
+    session.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    db_session.commit()
+    assert client.get("/auth/me", headers=_headers(token)).status_code == 401
+
+
+def test_admin_created_users_are_verified_and_need_no_otp(client, db_session):
+    _register(client)
+    admin_token = _token(client)
+    from app.services.email_service import clear_captured_emails
+
+    clear_captured_emails()
+    response = client.post(
+        "/users",
+        headers=_headers(admin_token),
+        json={
+            "email": "verified.recruiter@acme.example.com",
+            "password": PASSWORD,
+            "role": "recruiter",
+        },
+    )
+    assert response.status_code == 201, response.text
+    created = db_session.scalar(
+        select(User).where(User.email == "verified.recruiter@acme.example.com")
+    )
+    assert created is not None
+    assert created.email_verified_at is not None
+    assert get_captured_emails() == []
+    assert db_session.scalar(select(func.count()).select_from(AuthOtp)) >= 1
+
+    recruiter_token = _token(client, "verified.recruiter@acme.example.com")
+    me = client.get("/auth/me", headers=_headers(recruiter_token))
+    assert me.status_code == 200
+    assert me.json()["email"] == "verified.recruiter@acme.example.com"
 
 
 def test_recruiter_cannot_create_users(client):
@@ -251,6 +426,7 @@ def test_admin_creates_users_only_in_own_org(client, db_session):
     created = db_session.scalar(select(User).where(User.id == uuid.UUID(body["id"])))
     assert created is not None
     assert created.org_id == uuid.UUID(admin_a["org_id"])
+    assert created.email_verified_at is not None
 
     assert (
         db_session.scalar(

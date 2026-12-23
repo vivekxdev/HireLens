@@ -1,5 +1,6 @@
 import time
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from alembic import command
@@ -11,10 +12,17 @@ from app.models import Job, JobRequirement, Organization, User
 APP_TABLES = {
     "organizations",
     "users",
+    "auth_otps",
+    "user_sessions",
+    "auth_rate_limits",
     "jobs",
     "job_requirements",
     "candidate_applications",
     "candidate_application_history",
+    "interviews",
+    "interview_feedback",
+    "templates",
+    "notifications",
 }
 
 
@@ -107,6 +115,8 @@ def test_inserts_defaults_and_relationships(db_session):
     assert org.created_at.tzinfo is not None
     assert user.created_at.tzinfo is not None
     assert user.updated_at.tzinfo is not None
+    assert user.email_verified_at is None
+    assert user.token_version == 1
     assert job.status == "open"
     assert job.is_anonymized is False
     assert job.created_at.tzinfo is not None
@@ -334,6 +344,81 @@ def test_deleting_user_sets_job_creator_null(db_session):
     assert db_session.scalar(
         select(func.count()).select_from(Organization).where(Organization.id == org_id)
     ) == 1
+
+
+def test_auth_migration_backfills_existing_users_and_roundtrips(
+    alembic_config,
+    test_engine,
+):
+    org_id = uuid.uuid4()
+    user_id = uuid.uuid4()
+    email = f"legacy-{uuid.uuid4().hex[:8]}@example.com"
+    created_at = datetime(2025, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+    new_tables = {"auth_otps", "user_sessions", "auth_rate_limits"}
+    try:
+        command.downgrade(alembic_config, "0009_notifications")
+        inspector = inspect(test_engine)
+        assert new_tables.isdisjoint(set(inspector.get_table_names()))
+        user_columns = {
+            column["name"] for column in inspector.get_columns("users")
+        }
+        assert "email_verified_at" not in user_columns
+        assert "token_version" not in user_columns
+
+        with test_engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO organizations (id, name, created_at) "
+                    "VALUES (:id, :name, :created_at)"
+                ),
+                {"id": org_id, "name": "Legacy Org", "created_at": created_at},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO users "
+                    "(id, org_id, email, password_hash, role, created_at, updated_at) "
+                    "VALUES (:id, :org_id, :email, :password_hash, :role, "
+                    ":created_at, :created_at)"
+                ),
+                {
+                    "id": user_id,
+                    "org_id": org_id,
+                    "email": email,
+                    "password_hash": "legacy-hash",
+                    "role": "admin",
+                    "created_at": created_at,
+                },
+            )
+
+        command.upgrade(alembic_config, "head")
+        inspector = inspect(test_engine)
+        assert new_tables <= set(inspector.get_table_names())
+        with test_engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT email_verified_at, token_version FROM users "
+                    "WHERE id = :id"
+                ),
+                {"id": user_id},
+            ).one()
+        assert row.email_verified_at == created_at
+        assert row.token_version == 1
+
+        command.downgrade(alembic_config, "0009_notifications")
+        inspector = inspect(test_engine)
+        assert new_tables.isdisjoint(set(inspector.get_table_names()))
+        user_columns = {
+            column["name"] for column in inspector.get_columns("users")
+        }
+        assert "email_verified_at" not in user_columns
+        assert "token_version" not in user_columns
+    finally:
+        command.upgrade(alembic_config, "head")
+        with test_engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM organizations WHERE id = :id"),
+                {"id": org_id},
+            )
 
 
 def test_downgrade_removes_tables_but_keeps_vector_extension(

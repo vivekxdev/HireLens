@@ -731,3 +731,27 @@ def test_record_enqueue_failure_marks_failed_without_calling_provider(
     assert attempts[0].extraction_status == "failed"
     assert attempts[0].error_category == "enqueue_failed"
     assert attempts[0].processing_duration_ms == 0
+
+
+def test_record_enqueue_failure_skips_active_processing_attempt(
+    db_session, ai_settings
+):
+    record = _seed_resume(db_session)
+    existing = ResumeExtraction(
+        org_id=record.org_id,
+        resume_id=record.resume_id,
+        extraction_status="processing",
+        structured_data=None,
+        model_name="gpt-4o-mini",
+        prompt_version="resume-extraction-v1",
+        attempt_number=1,
+    )
+    db_session.add(existing)
+    db_session.commit()
+
+    service, client = _service(db_session, ai_settings, _completion())
+    assert service.record_enqueue_failure(record.resume_id) == "already_processing"
+    assert client.completions.calls == []
+    attempts = _attempts(db_session, record.resume_id)
+    assert len(attempts) == 1
+    assert attempts[0].extraction_status == "processing"

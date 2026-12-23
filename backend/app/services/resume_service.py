@@ -16,6 +16,10 @@ from app.models import Candidate, Job, Resume, UploadBatch, User
 from app.repositories.job_repository import JobRepository
 from app.repositories.resume_repository import ResumeRepository
 from app.services.job_service import JobNotFoundError
+from app.services.notification_service import (
+    emit_notifications_in_tx,
+    get_org_admin_ids,
+)
 from app.services.pdf_extraction_service import (
     PDFExtractionError,
     PDFExtractionService,
@@ -183,6 +187,29 @@ class ResumeService:
                         )
                         self._repository.add(resume)
                         self._repository.flush()
+                        emit_notifications_in_tx(
+                            self._repository.session,
+                            org_id=current_user.org_id,
+                            actor_user_id=current_user.id,
+                            recipient_user_ids=[
+                                job.created_by_user_id,
+                                *get_org_admin_ids(
+                                    self._repository.session,
+                                    current_user.org_id,
+                                    exclude_user_id=current_user.id,
+                                ),
+                            ],
+                            notification_type="candidate_added",
+                            title="Candidate added",
+                            message=(
+                                f'"{item.filename}" was added as a candidate '
+                                f'for "{job.title}".'
+                            ),
+                            related_entity_type="candidate",
+                            related_entity_id=candidate.id,
+                            action_url=f"/candidates/{candidate.id}",
+                            dedupe_key=f"candidate_added:{resume.id}",
+                        )
                         accepted_ids.append(resume.id)
                         outcomes[item.index] = UploadOutcome(
                             filename=item.filename,
@@ -221,12 +248,18 @@ class ResumeService:
                         resume_id,
                     )
                     try:
-                        self._repository.mark_failed(
+                        marked = self._repository.mark_failed(
                             resume_id,
                             error=ENQUEUE_FAILED_ERROR,
                             claim_token=None,
                         )
-                        self._repository.commit()
+                        if marked:
+                            self._emit_processing_notification(
+                                resume_id, completed=False
+                            )
+                            self._repository.commit()
+                        else:
+                            self._repository.rollback()
                     except Exception:
                         self._repository.rollback()
                         logger.exception(
@@ -352,6 +385,7 @@ class ResumeService:
             if not marked:
                 self._repository.rollback()
                 return "skipped"
+            self._emit_processing_notification(resume.id, completed=True)
             self._repository.commit()
             return "completed"
         except Exception as exc:
@@ -379,6 +413,7 @@ class ResumeService:
             if not marked:
                 self._repository.rollback()
                 return "skipped"
+            self._emit_processing_notification(resume_id, completed=False)
             self._repository.commit()
             return "failed"
         except Exception as exc:
@@ -405,6 +440,7 @@ class ResumeService:
             if not marked:
                 self._repository.rollback()
                 return "skipped"
+            self._emit_processing_notification(resume_id, completed=False)
             self._repository.commit()
             return "failed"
         except Exception as exc:
@@ -516,6 +552,50 @@ class ResumeService:
                 None,
                 filename,
             )
+
+    def _emit_processing_notification(
+        self, resume_id: uuid.UUID, *, completed: bool
+    ) -> None:
+        resume = self._repository.get_resume_by_id(resume_id)
+        if resume is None:
+            return
+        batch = resume.upload_batch
+        job = resume.job
+        recipients: list[uuid.UUID | None] = []
+        if batch is not None:
+            recipients.append(batch.uploaded_by_user_id)
+        if job is not None:
+            recipients.append(job.created_by_user_id)
+        job_title = job.title if job is not None else "the job"
+        if completed:
+            notification_type = "resume_processing_completed"
+            title = "Resume processing completed"
+            message = (
+                f'"{resume.original_filename}" for "{job_title}" '
+                "was processed successfully."
+            )
+            dedupe_suffix = "completed"
+        else:
+            notification_type = "resume_processing_failed"
+            title = "Resume processing failed"
+            message = (
+                f'"{resume.original_filename}" for "{job_title}" '
+                "could not be processed."
+            )
+            dedupe_suffix = "failed"
+        emit_notifications_in_tx(
+            self._repository.session,
+            org_id=resume.org_id,
+            actor_user_id=None,
+            recipient_user_ids=recipients,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            related_entity_type="candidate",
+            related_entity_id=resume.candidate_id,
+            action_url=f"/resumes/{resume.id}",
+            dedupe_key=f"resume_processing:{dedupe_suffix}:{resume.id}",
+        )
 
     def _delete_storage_key_safely(self, key: str) -> None:
         try:

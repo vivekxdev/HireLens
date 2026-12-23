@@ -15,8 +15,10 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret-0123456789abcdef")
+os.environ.setdefault("APP_ENV", "test")
 
 from app.core.config import get_settings
+from app.services.email_service import clear_captured_emails
 
 
 @pytest.fixture()
@@ -173,6 +175,13 @@ def ai_settings(tmp_path: Path):
     )
 
 
+@pytest.fixture(autouse=True)
+def reset_captured_emails():
+    clear_captured_emails()
+    yield
+    clear_captured_emails()
+
+
 @pytest.fixture()
 def db_session(test_engine):
     with Session(test_engine) as session:
@@ -181,7 +190,9 @@ def db_session(test_engine):
     with test_engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE candidate_application_history,"
+                "TRUNCATE TABLE auth_rate_limits, auth_otps, user_sessions,"
+                " notifications, templates, interview_feedback, interviews,"
+                " candidate_application_history,"
                 " candidate_applications, resumes, upload_batches, candidates,"
                 " job_requirements, jobs, users, organizations"
                 " RESTART IDENTITY CASCADE"

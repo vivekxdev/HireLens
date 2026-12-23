@@ -18,6 +18,10 @@ class JobRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
 
+    @property
+    def session(self) -> Session:
+        return self._db
+
     def get_active_by_id(self, job_id: uuid.UUID, org_id: uuid.UUID) -> Job | None:
         statement = (
             select(Job)

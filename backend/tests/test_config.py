@@ -15,7 +15,107 @@ def _settings(**overrides) -> Settings:
 
 
 def test_jwt_secret_accepts_strong_secret():
-    assert _settings().jwt_secret == STRONG_TEST_JWT_SECRET
+    settings = _settings(app_env="development")
+    assert settings.jwt_secret == STRONG_TEST_JWT_SECRET
+    assert settings.app_env == "development"
+    assert settings.smtp_host is None
+    assert settings.smtp_from_email is None
+
+
+def test_app_env_defaults_to_development(monkeypatch):
+    monkeypatch.delenv("APP_ENV", raising=False)
+    assert _settings().app_env == "development"
+
+
+def test_app_env_is_normalized_and_validated():
+    assert _settings(app_env=" TEST ").app_env == "test"
+    with pytest.raises(ValidationError, match="Unsupported APP_ENV"):
+        _settings(app_env="staging")
+
+
+def test_production_requires_complete_smtp_configuration():
+    with pytest.raises(
+        ValidationError,
+        match="Production requires SMTP_HOST and SMTP_FROM_EMAIL",
+    ):
+        _settings(app_env="production")
+
+    with pytest.raises(
+        ValidationError,
+        match="Production SMTP requires SMTP_USE_TLS or SMTP_USE_SSL",
+    ):
+        _settings(
+            app_env="production",
+            smtp_host="smtp.example.com",
+            smtp_from_email="no-reply@example.com",
+            smtp_use_tls=False,
+            smtp_use_ssl=False,
+        )
+
+    configured = _settings(
+        app_env="production",
+        smtp_host="smtp.example.com",
+        smtp_from_email="No-Reply@Example.com",
+        smtp_use_tls=True,
+    )
+    assert configured.smtp_from_email == "no-reply@example.com"
+    assert configured.app_env == "production"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        (
+            {"smtp_host": "smtp.example.com"},
+            "SMTP_HOST and SMTP_FROM_EMAIL must be configured together",
+        ),
+        (
+            {"smtp_from_email": "no-reply@example.com"},
+            "SMTP_HOST and SMTP_FROM_EMAIL must be configured together",
+        ),
+        (
+            {
+                "smtp_host": "smtp.example.com",
+                "smtp_from_email": "no-reply@example.com",
+                "smtp_use_tls": True,
+                "smtp_use_ssl": True,
+            },
+            "SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled",
+        ),
+        (
+            {
+                "smtp_host": "smtp.example.com",
+                "smtp_from_email": "no-reply@example.com",
+                "smtp_username": "mailer@example.com",
+            },
+            "SMTP_USERNAME and SMTP_PASSWORD must be provided together",
+        ),
+        (
+            {
+                "smtp_host": "smtp.example.com",
+                "smtp_from_email": "not-an-email",
+            },
+            "SMTP_FROM_EMAIL must be a valid email address",
+        ),
+    ],
+)
+def test_invalid_smtp_settings_fail_validation(overrides, message):
+    with pytest.raises(ValidationError, match=message):
+        _settings(**overrides)
+
+
+def test_smtp_validation_errors_never_echo_credentials():
+    password = "never-echo-this-smtp-password"
+    with pytest.raises(ValidationError) as exc_info:
+        _settings(
+            smtp_host="smtp.example.com",
+            smtp_from_email="no-reply@example.com",
+            smtp_use_tls=True,
+            smtp_use_ssl=True,
+            smtp_username="mailer@example.com",
+            smtp_password=password,
+        )
+    assert password not in str(exc_info.value)
 
 
 @pytest.mark.parametrize("secret", ["", "short", "a" * 31, "   "])
@@ -59,6 +159,62 @@ def test_jwt_secret_validation_errors_never_echo_secret(secret):
     message = str(exc_info.value)
     assert "JWT_SECRET" in message
     assert secret not in message
+
+
+def test_trusted_hosts_parsing_and_validation():
+    assert _settings().trusted_hosts == []
+    assert _settings(trusted_hosts="API.Example.com, localhost, api.example.com").trusted_hosts == [
+        "api.example.com",
+        "localhost",
+    ]
+    assert _settings(trusted_hosts='["api.example.com"]').trusted_hosts == [
+        "api.example.com"
+    ]
+    with pytest.raises(ValidationError, match="without schemes"):
+        _settings(trusted_hosts="https://api.example.com")
+    with pytest.raises(ValidationError, match="without schemes"):
+        _settings(trusted_hosts="api.example.com/path")
+
+
+def test_readiness_endpoint_and_trusted_host_middleware(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.db.session import get_db
+    from app.main import create_app
+
+    class HealthySession:
+        def execute(self, _stmt):
+            return 1
+
+    class FailingSession:
+        def execute(self, _stmt):
+            raise RuntimeError("sensitive internal db error")
+
+    settings = _settings(trusted_hosts=["api.example.com"])
+    app = create_app(settings=settings)
+
+    def override_ok():
+        yield HealthySession()
+
+    app.dependency_overrides[get_db] = override_ok
+    with TestClient(app, base_url="https://api.example.com") as test_client:
+        ok = test_client.get("/health/ready")
+        assert ok.status_code == 200
+        assert ok.json() == {"status": "ok", "database": "ok"}
+
+    with TestClient(app, base_url="https://evil.example.net") as bad_client:
+        blocked = bad_client.get("/health")
+        assert blocked.status_code == 400
+
+    def override_fail():
+        yield FailingSession()
+
+    app.dependency_overrides[get_db] = override_fail
+    with TestClient(app, base_url="https://api.example.com") as test_client:
+        degraded = test_client.get("/health/ready")
+        assert degraded.status_code == 503
+        assert degraded.json() == {"status": "degraded", "database": "unavailable"}
+        assert "sensitive" not in degraded.text
 
 
 def test_cors_origins_default_to_local_frontend_origins(monkeypatch):

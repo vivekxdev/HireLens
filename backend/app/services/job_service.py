@@ -7,6 +7,10 @@ from sqlalchemy import func
 from app.models import Job, JobRequirement, User
 from app.repositories.job_repository import JobRepository
 from app.schemas.job import JobCreate, JobSkillInput, JobStatus, JobUpdate
+from app.services.notification_service import (
+    emit_notifications_in_tx,
+    get_org_admin_ids,
+)
 
 SkillPlan = list[tuple[str, str | None, int]]
 
@@ -41,6 +45,25 @@ class JobService:
         self._append_requirements(job, "must_have", payload.required_skills)
         self._append_requirements(job, "nice_to_have", payload.preferred_skills)
         self._repository.add(job)
+        self._repository.flush()
+        admin_ids = get_org_admin_ids(
+            self._repository.session,
+            current_user.org_id,
+            exclude_user_id=current_user.id,
+        )
+        emit_notifications_in_tx(
+            self._repository.session,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            recipient_user_ids=admin_ids,
+            notification_type="job_created",
+            title="New job created",
+            message=f"Job requisition '{job.title}' was created with status '{job.status}'.",
+            related_entity_type="job",
+            related_entity_id=job.id,
+            action_url=f"/jobs/{job.id}",
+            dedupe_key=f"job:{job.id}:created",
+        )
         self._commit()
         return self._get_active_or_raise(job.id, current_user.org_id)
 
@@ -80,6 +103,7 @@ class JobService:
         payload: JobUpdate,
     ) -> Job:
         job = self._get_active_or_raise(job_id, current_user.org_id)
+        previous_status = job.status
         fields = payload.model_fields_set
 
         new_experience_min = (
@@ -133,6 +157,32 @@ class JobService:
             self._replace_requirements(job, required_plan, preferred_plan)
 
         job.updated_at = func.now()
+        if job.status != previous_status:
+            action_word = "closed" if job.status == "closed" else "reopened"
+            recipients = [
+                job.created_by_user_id,
+                *get_org_admin_ids(
+                    self._repository.session,
+                    current_user.org_id,
+                    exclude_user_id=current_user.id,
+                ),
+            ]
+            emit_notifications_in_tx(
+                self._repository.session,
+                org_id=current_user.org_id,
+                actor_user_id=current_user.id,
+                recipient_user_ids=recipients,
+                notification_type="job_status_changed",
+                title=f"Job {action_word}",
+                message=(
+                    f"Job '{job.title}' status changed from '{previous_status}' "
+                    f"to '{job.status}'."
+                ),
+                related_entity_type="job",
+                related_entity_id=job.id,
+                action_url=f"/jobs/{job.id}",
+                dedupe_key=None,
+            )
         self._commit()
         return self._get_active_or_raise(job_id, current_user.org_id)
 
@@ -141,6 +191,27 @@ class JobService:
         now = func.now()
         job.archived_at = now
         job.updated_at = now
+        recipients = [
+            job.created_by_user_id,
+            *get_org_admin_ids(
+                self._repository.session,
+                current_user.org_id,
+                exclude_user_id=current_user.id,
+            ),
+        ]
+        emit_notifications_in_tx(
+            self._repository.session,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            recipient_user_ids=recipients,
+            notification_type="job_archived",
+            title="Job archived",
+            message=f"Job requisition '{job.title}' was archived.",
+            related_entity_type="job",
+            related_entity_id=job.id,
+            action_url="/jobs?status=open",
+            dedupe_key=f"job:{job.id}:archived",
+        )
         self._commit()
 
     def _get_active_or_raise(self, job_id: uuid.UUID, org_id: uuid.UUID) -> Job:

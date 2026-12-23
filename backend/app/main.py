@@ -1,21 +1,42 @@
 import logging
 
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.routes import auth, users
+from app.db.session import get_db
 from app.api.v1.endpoints import (
+    analytics,
     candidates,
+    interviews,
     jobs,
     matches,
+    notifications,
     recruiter_workflow,
     resumes,
+    templates,
 )
 from app.core.config import Settings, get_settings
+from app.services.analytics_service import AnalyticsValidationError
+from app.services.auth_rate_limit_service import RateLimitExceededError
 from app.services.candidate_service import CandidateNotFoundError
+from app.services.email_service import EmailDeliveryError
+from app.services.template_service import (
+    TemplateNotFoundError,
+    TemplateValidationError,
+)
+from app.services.interview_service import (
+    InterviewFeedbackConflictError,
+    InterviewNotFoundError,
+    InterviewValidationError,
+)
 from app.services.job_service import JobNotFoundError, JobValidationError
+from app.services.notification_service import NotificationNotFoundError
 from app.services.recruiter_workflow_service import WorkflowValidationError
 from app.services.resume_service import (
     ResumeNotFoundError,
@@ -94,6 +115,69 @@ def _register_exception_handlers(application: FastAPI) -> None:
             content={"detail": str(exc) or "Invalid candidate workflow transition"},
         )
 
+    @application.exception_handler(InterviewNotFoundError)
+    async def interview_not_found_handler(
+        request: Request, exc: InterviewNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": str(exc) or "Interview not found"},
+        )
+
+    @application.exception_handler(InterviewValidationError)
+    async def interview_validation_handler(
+        request: Request, exc: InterviewValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": str(exc) or "Invalid interview request"},
+        )
+
+    @application.exception_handler(AnalyticsValidationError)
+    async def analytics_validation_handler(
+        request: Request, exc: AnalyticsValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": str(exc) or "Invalid analytics query parameters"},
+        )
+
+    @application.exception_handler(TemplateNotFoundError)
+    async def template_not_found_handler(
+        request: Request, exc: TemplateNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": str(exc) or "Template not found"},
+        )
+
+    @application.exception_handler(TemplateValidationError)
+    async def template_validation_handler(
+        request: Request, exc: TemplateValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": str(exc) or "Invalid template data"},
+        )
+
+    @application.exception_handler(NotificationNotFoundError)
+    async def notification_not_found_handler(
+        request: Request, exc: NotificationNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": str(exc) or "Notification not found"},
+        )
+
+    @application.exception_handler(InterviewFeedbackConflictError)
+    async def interview_feedback_conflict_handler(
+        request: Request, exc: InterviewFeedbackConflictError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"detail": str(exc) or "Feedback already submitted"},
+        )
+
     @application.exception_handler(CandidateNotFoundError)
     async def candidate_not_found_handler(
         request: Request, exc: CandidateNotFoundError
@@ -130,6 +214,28 @@ def _register_exception_handlers(application: FastAPI) -> None:
             content={"detail": str(exc) or "Invalid resume upload"},
         )
 
+    @application.exception_handler(RateLimitExceededError)
+    async def rate_limit_handler(
+        request: Request, exc: RateLimitExceededError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content={"detail": exc.detail},
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        )
+
+    @application.exception_handler(EmailDeliveryError)
+    async def email_delivery_handler(
+        request: Request, exc: EmailDeliveryError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "detail": str(exc)
+                or "Unable to send verification email right now. Please try again later."
+            },
+        )
+
     @application.exception_handler(Exception)
     async def unhandled_exception_handler(
         request: Request, exc: Exception
@@ -148,6 +254,11 @@ def _register_exception_handlers(application: FastAPI) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     app_settings = settings if settings is not None else get_settings()
     application = FastAPI(title="HireLens API")
+    if app_settings.trusted_hosts:
+        application.add_middleware(
+            TrustedHostMiddleware,
+            allowed_hosts=list(app_settings.trusted_hosts),
+        )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=_create_cors_origins(app_settings),
@@ -164,11 +275,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(candidates.router, prefix="/api/v1")
     application.include_router(matches.router, prefix="/api/v1")
     application.include_router(recruiter_workflow.router, prefix="/api/v1")
+    application.include_router(interviews.router, prefix="/api/v1")
+    application.include_router(analytics.router, prefix="/api/v1")
+    application.include_router(templates.router, prefix="/api/v1")
+    application.include_router(notifications.router, prefix="/api/v1")
     _register_exception_handlers(application)
 
     @application.get("/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.get("/health/ready", tags=["health"])
+    def readiness(db: Session = Depends(get_db)) -> JSONResponse:
+        try:
+            db.execute(text("SELECT 1"))
+        except Exception:
+            logger.exception("Readiness check failed: database unreachable")
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content={"status": "degraded", "database": "unavailable"},
+            )
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={"status": "ok", "database": "ok"},
+        )
 
     return application
 
