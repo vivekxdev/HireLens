@@ -193,7 +193,6 @@ export default function TemplatesPage() {
     setIsCountsLoading(true);
 
     Promise.all([
-      templatesApi.list({ page: 1, page_size: 1 }, controller.signal),
       templatesApi.list(
         { page: 1, page_size: 1, category: "job_description" },
         controller.signal
@@ -207,10 +206,10 @@ export default function TemplatesPage() {
         controller.signal
       ),
     ])
-      .then(([allRes, jdRes, emailRes, interviewRes]) => {
+      .then(([jdRes, emailRes, interviewRes]) => {
         if (controller.signal.aborted) return;
         setCounts({
-          total: allRes.total,
+          total: jdRes.total + emailRes.total + interviewRes.total,
           job_description: jdRes.total,
           email: emailRes.total,
           interview: interviewRes.total,

@@ -3,11 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRight, MailCheck } from "lucide-react";
 import { Alert, Button, FormField, Input } from "@/components/ui";
 import { ApiError, getReadableErrorMessage } from "@/lib/api/errors";
 import { authApi } from "@/lib/api/services";
-import { safeRedirectPath } from "@/lib/utils";
+import { cn, safeRedirectPath } from "@/lib/utils";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
@@ -37,6 +38,7 @@ export function VerifyEmailForm() {
 
   const [email, setEmail] = React.useState(prefilledEmail);
   const [code, setCode] = React.useState("");
+  const [codeFocused, setCodeFocused] = React.useState(false);
   const [fieldErrors, setFieldErrors] =
     React.useState<VerifyEmailFieldErrors>({});
   const [submitError, setSubmitError] = React.useState<string | null>(null);
@@ -57,10 +59,7 @@ export function VerifyEmailForm() {
 
   const formDisabled = isSubmitting || isResending || isVerified;
   const resendDisabled =
-    isSubmitting ||
-    isResending ||
-    isVerified ||
-    cooldownRemaining > 0;
+    isSubmitting || isResending || isVerified || cooldownRemaining > 0;
 
   React.useEffect(() => {
     if (cooldownRemaining <= 0) return;
@@ -141,8 +140,7 @@ export function VerifyEmailForm() {
       });
       setIsVerified(true);
       setSubmitSuccess(
-        response?.message ||
-          "Email verified successfully. You can now sign in."
+        response?.message || "Email verified successfully. You can now sign in."
       );
       const query = new URLSearchParams();
       query.set("verified", "1");
@@ -205,93 +203,151 @@ export function VerifyEmailForm() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
-          Email verification
-        </p>
-        <h1 className="text-2xl font-bold tracking-[-0.025em] text-text-primary sm:text-3xl">
-          Verify your email address
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-6"
+    >
+      <div className="flex flex-col items-center space-y-2 text-center">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-brand-100 bg-brand-50 text-brand-600">
+          <MailCheck className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h1 className="pt-1 text-[22px] font-semibold tracking-[-0.025em] text-text-primary">
+          Verify your email
         </h1>
         <p className="text-sm leading-relaxed text-text-secondary">
-          We sent a 6-digit verification code to your email address. Enter it
-          below to activate your organization workspace.
+          Enter the 6-digit verification code sent to your email address.
         </p>
       </div>
 
-      <div className="rounded-[var(--radius-dialog)] border border-border-subtle bg-surface p-6 shadow-[var(--shadow-card)] sm:p-7">
-        <div className="space-y-4">
-          {isVerified && submitSuccess ? (
+      <div className="space-y-4">
+        {isVerified && submitSuccess ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="success" title="Email verified">
               {submitSuccess}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {submitError ? (
+        {submitError ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="danger" onDismiss={() => setSubmitError(null)}>
               {submitError}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {resendSuccess ? (
-            <Alert
-              variant="info"
-              onDismiss={() => setResendSuccess(null)}
-            >
+        {resendSuccess ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <Alert variant="info" onDismiss={() => setResendSuccess(null)}>
               {resendSuccess}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {resendError ? (
+        {resendError ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="danger" onDismiss={() => setResendError(null)}>
               {resendError}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <FormField
-              label="Work email"
-              htmlFor="verify-email"
-              required
-              error={fieldErrors.email}
-            >
-              <Input
-                ref={emailRef}
-                id="verify-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (fieldErrors.email) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      email: undefined,
-                    }));
-                  }
-                  if (submitError) setSubmitError(null);
-                  if (resendError) setResendError(null);
-                  if (resendSuccess) setResendSuccess(null);
-                  if (cooldownRemaining > 0) setCooldownRemaining(0);
-                }}
-                hasError={Boolean(fieldErrors.email)}
-                aria-describedby={
-                  fieldErrors.email ? "verify-email-error" : undefined
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormField
+            label="Work email"
+            htmlFor="verify-email"
+            required
+            error={fieldErrors.email}
+          >
+            <Input
+              ref={emailRef}
+              id="verify-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    email: undefined,
+                  }));
                 }
-                disabled={formDisabled}
-              />
-            </FormField>
+                if (submitError) setSubmitError(null);
+                if (resendError) setResendError(null);
+                if (resendSuccess) setResendSuccess(null);
+                if (cooldownRemaining > 0) setCooldownRemaining(0);
+              }}
+              hasError={Boolean(fieldErrors.email)}
+              aria-describedby={
+                fieldErrors.email ? "verify-email-error" : undefined
+              }
+              disabled={formDisabled}
+            />
+          </FormField>
 
-            <FormField
-              label="Verification code"
-              htmlFor="verify-code"
-              required
-              hint="Enter the 6-digit code from your email. Codes expire after 10 minutes."
-              error={fieldErrors.code}
-            >
-              <Input
+          <FormField
+            label="Verification code"
+            htmlFor="verify-code"
+            required
+            hint="Codes expire after 10 minutes."
+            error={fieldErrors.code}
+          >
+            {/* Segmented visual digit slots synced over one accessible OTP input */}
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none grid grid-cols-6 gap-2"
+              >
+                {Array.from({ length: CODE_LENGTH }).map((_, index) => {
+                  const digit = code[index] ?? "";
+                  const isActiveSlot =
+                    codeFocused &&
+                    !formDisabled &&
+                    (index === code.length ||
+                      (code.length === CODE_LENGTH &&
+                        index === CODE_LENGTH - 1));
+                  return (
+                    <span
+                      key={index}
+                      className={cn(
+                        "flex h-12 items-center justify-center rounded-[var(--radius-control)] border bg-surface font-mono text-lg font-semibold text-text-primary shadow-[var(--shadow-xs)] transition-all duration-150 tabular-nums",
+                        fieldErrors.code
+                          ? "border-danger-400"
+                          : isActiveSlot
+                            ? "border-border-focus ring-4 ring-[var(--hl-ring-brand)]"
+                            : digit
+                              ? "border-slate-300"
+                              : "border-border-subtle",
+                        formDisabled && "bg-surface-subtle text-text-secondary"
+                      )}
+                    >
+                      {digit}
+                    </span>
+                  );
+                })}
+              </div>
+              <input
                 ref={codeRef}
                 id="verify-code"
                 name="code"
@@ -300,8 +356,9 @@ export function VerifyEmailForm() {
                 autoComplete="one-time-code"
                 pattern="[0-9]{6}"
                 maxLength={CODE_LENGTH}
-                placeholder="000000"
                 value={code}
+                onFocus={() => setCodeFocused(true)}
+                onBlur={() => setCodeFocused(false)}
                 onChange={(event) => {
                   const digits = event.target.value
                     .replace(/\D/g, "")
@@ -316,51 +373,46 @@ export function VerifyEmailForm() {
                   if (submitError) setSubmitError(null);
                   if (resendError) setResendError(null);
                 }}
-                hasError={Boolean(fieldErrors.code)}
+                aria-invalid={Boolean(fieldErrors.code) || undefined}
                 aria-describedby={
                   fieldErrors.code ? "verify-code-error" : "verify-code-hint"
                 }
-                className="text-center font-mono text-lg tracking-[0.35em]"
                 disabled={formDisabled}
+                className="absolute inset-0 h-12 w-full cursor-text bg-transparent text-transparent caret-transparent focus:outline-none disabled:cursor-not-allowed"
               />
-            </FormField>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-dashed border-border-subtle bg-surface-subtle/60 px-3.5 py-3">
-              <p className="text-xs leading-relaxed text-text-secondary">
-                Didn&apos;t receive a code? Check your spam folder or request a
-                new one.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleResend}
-                disabled={resendDisabled}
-                isLoading={isResending}
-              >
-                {isResending
-                  ? "Sending..."
-                  : cooldownRemaining > 0
-                    ? `Resend code in ${cooldownRemaining}s`
-                    : "Resend code"}
-              </Button>
             </div>
+          </FormField>
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              isLoading={isSubmitting}
-              disabled={isResending || isVerified}
-              rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            isLoading={isSubmitting}
+            disabled={isResending || isVerified}
+            rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          >
+            {isSubmitting ? "Verifying..." : "Verify email"}
+          </Button>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-1 text-xs text-text-secondary">
+            <span>Didn&apos;t receive a code?</span>
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resendDisabled}
+              className="cursor-pointer rounded-sm font-semibold text-brand-600 transition-colors duration-[var(--hl-duration-fast)] hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hl-ring-brand)] disabled:cursor-not-allowed disabled:text-text-muted disabled:no-underline"
             >
-              {isSubmitting ? "Verifying..." : "Verify email"}
-            </Button>
-          </form>
-        </div>
+              {isResending
+                ? "Sending..."
+                : cooldownRemaining > 0
+                  ? `Resend code in ${cooldownRemaining}s`
+                  : "Resend code"}
+            </button>
+          </div>
+        </form>
       </div>
 
-      <p className="text-center text-sm text-text-secondary">
+      <div className="border-t border-border-subtle pt-5 text-center text-[13px] text-text-secondary">
         Already verified your email?{" "}
         <Link
           href={signInHref}
@@ -368,7 +420,7 @@ export function VerifyEmailForm() {
         >
           Back to sign in
         </Link>
-      </p>
-    </div>
+      </div>
+    </motion.div>
   );
 }

@@ -10,15 +10,18 @@ import {
   makeCandidateSummary,
 } from "@/test/resumes-fixtures";
 
+let mockUser = {
+  id: "user-1",
+  org_id: "org-1",
+  email: "jane.recruiter@acme.example.com",
+  first_name: "Jane" as string | null | undefined,
+  role: "admin",
+  created_at: "2026-12-01T00:00:00Z",
+};
+
 vi.mock("@/lib/auth/auth-context", () => ({
   useAuth: () => ({
-    user: {
-      id: "user-1",
-      org_id: "org-1",
-      email: "jane.recruiter@acme.example.com",
-      role: "admin",
-      created_at: "2026-12-01T00:00:00Z",
-    },
+    user: mockUser,
   }),
 }));
 
@@ -93,6 +96,14 @@ function mockDefaultSuccess() {
 
 describe("DashboardPage", () => {
   beforeEach(() => {
+    mockUser = {
+      id: "user-1",
+      org_id: "org-1",
+      email: "jane.recruiter@acme.example.com",
+      first_name: "Jane",
+      role: "admin",
+      created_at: "2026-12-01T00:00:00Z",
+    };
     jobsListMock.mockReset();
     candidatesListMock.mockReset();
   });
@@ -102,8 +113,11 @@ describe("DashboardPage", () => {
     render(<DashboardPage />);
 
     expect(
-      await screen.findByRole("heading", { name: "Welcome back, Jane Recruiter" })
+      await screen.findByRole("heading", { name: "Welcome, Jane" })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/jane\.recruiter@acme\.example\.com/i)
+    ).not.toBeInTheDocument();
 
     const metrics = screen.getByRole("region", { name: "Workspace metrics" });
     await waitFor(() => {
@@ -216,5 +230,16 @@ describe("DashboardPage", () => {
 
     expect(await screen.findByText("No jobs created yet")).toBeInTheDocument();
     expect(await screen.findByText("No candidates yet")).toBeInTheDocument();
+  });
+
+  it("falls back gracefully without email, undefined, or null when first_name is missing", async () => {
+    mockUser = { ...mockUser, first_name: null };
+    mockDefaultSuccess();
+    render(<DashboardPage />);
+
+    const heading = await screen.findByRole("heading", { name: "Welcome" });
+    expect(heading).toBeInTheDocument();
+    expect(heading.textContent).not.toMatch(/undefined|null|@/i);
+    expect(screen.queryByText("Admin")).not.toBeInTheDocument();
   });
 });

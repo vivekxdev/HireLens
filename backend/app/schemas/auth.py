@@ -4,13 +4,14 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.security import OTP_LENGTH
-from app.schemas.user import NormalizedEmail, UserRole
+from app.schemas.user import NormalizedEmail, OptionalFirstName, UserRole
 
 
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: NormalizedEmail
+    first_name: OptionalFirstName = Field(default=None, max_length=100)
     password: str = Field(min_length=8)
     organization_name: str = Field(min_length=1, max_length=255)
 
@@ -76,12 +77,27 @@ class OrganizationSummary(BaseModel):
 class AccountRead(BaseModel):
     id: uuid.UUID
     email: EmailStr
+    first_name: str | None = None
     role: UserRole
     org_id: uuid.UUID
     organization: OrganizationSummary
     email_verified: bool
     email_verified_at: datetime | None
     created_at: datetime
+
+
+class UpdateProfileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    first_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("first_name")
+    @classmethod
+    def _strip_first_name(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("First name must not be blank")
+        return stripped
 
 
 class UserSessionRead(BaseModel):

@@ -33,12 +33,26 @@ def test_app_env_is_normalized_and_validated():
         _settings(app_env="staging")
 
 
-def test_production_requires_complete_smtp_configuration():
+def test_production_requires_complete_email_configuration():
     with pytest.raises(
         ValidationError,
-        match="Production requires SMTP_HOST and SMTP_FROM_EMAIL",
+        match="Production requires either RESEND_API_KEY \\+ EMAIL_FROM_EMAIL or SMTP_HOST \\+ SMTP_FROM_EMAIL",
     ):
-        _settings(app_env="production")
+        _settings(
+            app_env="production",
+            frontend_base_url="https://app.hirelens.example",
+        )
+
+    with pytest.raises(
+        ValidationError,
+        match="Production requires FRONTEND_BASE_URL to use https://",
+    ):
+        _settings(
+            app_env="production",
+            frontend_base_url="http://app.hirelens.example",
+            resend_api_key="re_test_key_123456",
+            email_from_email="no-reply@hirelens.example",
+        )
 
     with pytest.raises(
         ValidationError,
@@ -46,20 +60,65 @@ def test_production_requires_complete_smtp_configuration():
     ):
         _settings(
             app_env="production",
+            frontend_base_url="https://app.hirelens.example",
             smtp_host="smtp.example.com",
             smtp_from_email="no-reply@example.com",
             smtp_use_tls=False,
             smtp_use_ssl=False,
         )
 
-    configured = _settings(
+    with pytest.raises(
+        ValidationError,
+        match="Production EMAIL_PROVIDER=resend requires RESEND_API_KEY and EMAIL_FROM_EMAIL",
+    ):
+        _settings(
+            app_env="production",
+            frontend_base_url="https://app.hirelens.example",
+            email_provider="resend",
+        )
+
+    configured_smtp = _settings(
         app_env="production",
+        frontend_base_url="https://app.hirelens.example/",
         smtp_host="smtp.example.com",
         smtp_from_email="No-Reply@Example.com",
         smtp_use_tls=True,
     )
-    assert configured.smtp_from_email == "no-reply@example.com"
-    assert configured.app_env == "production"
+    assert configured_smtp.smtp_from_email == "no-reply@example.com"
+    assert configured_smtp.frontend_base_url == "https://app.hirelens.example"
+    assert configured_smtp.app_env == "production"
+
+    configured_resend = _settings(
+        app_env="production",
+        frontend_base_url="https://app.hirelens.example",
+        email_provider="resend",
+        resend_api_key="re_test_key_123456",
+        email_from_email="No-Reply@HireLens.Example",
+    )
+    assert configured_resend.email_from_email == "no-reply@hirelens.example"
+    assert configured_resend.email_provider == "resend"
+
+
+def test_email_provider_and_disposable_domain_validation():
+    with pytest.raises(ValidationError, match="Unsupported EMAIL_PROVIDER"):
+        _settings(email_provider="sendgrid")
+
+    with pytest.raises(ValidationError, match="must be a valid https:// URL"):
+        _settings(resend_api_base_url="http://api.resend.com")
+
+    with pytest.raises(ValidationError, match="must not include a path"):
+        _settings(frontend_base_url="https://app.hirelens.example/login")
+
+    with pytest.raises(ValidationError, match="EMAIL_FROM_EMAIL must be a valid"):
+        _settings(email_from_email="invalid-email")
+
+    settings = _settings(
+        extra_disposable_email_domains="Bad.Example, @other-temp.org., bad.example"
+    )
+    assert settings.extra_disposable_email_domains == [
+        "bad.example",
+        "other-temp.org",
+    ]
 
 
 @pytest.mark.parametrize(

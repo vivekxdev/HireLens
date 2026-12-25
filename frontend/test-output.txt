@@ -1,0 +1,2141 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/Vivek/Desktop/HR screening/frontend[39m
+
+ [31m×[39m src/test/auth-pages.test.tsx[2m > [22mAuth journey layout and recovery entry[2m > [22mrenders home navigation, brand highlights, and the page content slot[33m 356[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "link" and name "HireLens home"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div>[31m
+    [36m<div[31m
+      [33mclass[31m=[32m"min-h-screen flex items-center justify-center bg-canvas p-4 sm:p-6"[31m
+    [36m>[31m
+      [36m<div[31m
+        [33mclass[31m=[32m"w-full max-w-sm sm:max-w-md lg:max-w-lg xl:max-w-xl rounded-[var(--radius-card)] border border-border-subtle bg-surface shadow-[var(--shadow-card)] p-6 sm:p-8 lg:p-10"[31m
+      [36m>[31m
+        [36m<div>[31m
+          [0mAuth content placeholder[0m
+        [36m</div>[31m
+      [36m</div>[31m
+    [36m</div>[31m
+  [36m</div>[31m
+[36m</body>[31m[39m
+ [32m✓[39m src/test/auth-pages.test.tsx[2m > [22mAuth journey layout and recovery entry[2m > [22mrenders the forgot-password page with metadata and return navigation[32m 183[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22mprefills the email address and links back to sign in while preserving a safe next path[33m 638[2mms[22m[39m
+ [32m✓[39m src/test/auth-pages.test.tsx[2m > [22mAuth journey layout and recovery entry[2m > [22mrenders the reset-password page with metadata and return navigation[32m 103[2mms[22m[39m
+ [32m✓[39m src/test/auth-pages.test.tsx[2m > [22mAuth journey layout and recovery entry[2m > [22mexposes verify-email metadata for the new verification route[32m 1[2mms[22m[39m
+ [32m✓[39m src/test/auth-pages.test.tsx[2m > [22mAuth journey layout and recovery entry[2m > [22mrenders a presentational loading skeleton for auth forms[32m 23[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mshows validation errors when submitted empty and focuses the first invalid field[33m 783[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22mvalidates required fields and focuses the first invalid field[33m 417[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mtoggles password visibility and links to forgot password[33m 397[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mshows account-created confirmation and prefills the returned email[32m 67[2mms[22m[39m
+ [32m✓[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mdefines public homepage metadata[32m 3[2mms[22m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mshows loading states, then renders account details, active sessions, and the password form[33m 1328[2mms[22m[39m
+ [32m✓[39m src/test/job-new-page.test.tsx[2m > [22mNewJobPage[2m > [22mvalidates required fields and focuses the first invalid field[33m 1213[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mshows verified confirmation and prefills the verified email[32m 82[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mshows password-updated confirmation and preserves safe next on the forgot-password link[32m 85[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mdrops unsafe next values from the forgot-password link[32m 58[2mms[22m[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mrenders the hero, features, how it works, product preview, security, and CTA sections[33m 1576[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "heading" and name `/hire with clarity,\s*not guesswork\./i`
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to main content":
+  [36m<a[31m
+    [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#main-content"[31m
+  [36m/>[31m
+
+  Name "HireLens home":
+  [36m<a[31m
+    [33maria-label[31m=[32m"HireLens home"[31m
+    [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"/"[31m
+  [36m/>[31m
+
+  Name "Features":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m/>[31m
+
+  Name "How it works":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Explore Platform":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed shadow-[var(--shadow-xs)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] bg-white text-brand-700 shadow-none hover:bg-brand-50 hover:text-brand-800 active:bg-brand-100 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border shadow-[var(--shadow-xs)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] border-white/20 bg-white/5 text-white shadow-none hover:border-white/40 hover:bg-white/10 hover:text-white active:bg-white/15 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[31m
+    [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Primary navigation":
+  [36m<nav[31m
+    [33maria-label[31m=[32m"Primary navigation"[31m
+    [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  [36m<main[31m
+    [33mid[31m=[32m"main-content"[31m
+    [33mtabindex[31m=[32m"-1"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  region:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"hero-heading"[31m
+    [33mclass[31m=[32m"relative py-12 sm:py-16 lg:py-20"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"features-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 border-y border-border-subtle bg-surface py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"features"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"how-it-works-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"how-it-works"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<h1[31m
+    [33mclass[31m=[32m"mt-4 text-4xl font-bold tracking-[-0.035em] text-text-primary sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]"[31m
+    [33mid[31m=[32m"hero-heading"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"features-heading"[31m
+  [36m/>[31m
+
+  Name "Structured resume profiles":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Explainable AI matching":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Recruiter workflow":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"how-it-works-heading"[31m
+  [36m/>[31m
+
+  Name "Create a job":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Upload resumes":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Match and decide":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Ready to see the evidence behind your next hire?":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-white sm:text-3xl"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-5 max-w-xl text-base leading-relaxed text-text-body sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-200"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-3 text-sm leading-relaxed text-brand-100 sm:text-base"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  img:
+
+  Name "Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores.":
+  [36m<div[31m
+    [33maria-label[31m=[32m"Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores."[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[31m
+    [33mclass[31m=[32m"relative grid gap-6 md:grid-cols-3 md:gap-8"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div>[31m
+    [36m<div[31m
+      [33mclass[31m=[32m"min-h-screen bg-canvas"[31m
+    [36m>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+        [33mhref[31m=[32m"#main-content"[31m
+      [36m>[31m
+        [0mSkip to main content[0m
+      [36m</a>[31m
+      [36m<header[31m
+        [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+      [36m>[31m
+        [36m<div[31m
+          [33mclass[31m=[32m"relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"[31m
+        [36m>[31m
+          [36m<a[31m
+            [33maria-label[31m=[32m"HireLens home"[31m
+            [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+            [33mhref[31m=[32m"/"[31m
+          [36m>[31m
+            [36m<div[31m
+              [33mclass[31m=[32m"inline-flex items-center gap-2.5"[31m
+            [36m>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] bg-brand-600 text-white"[31m
+              [36m>[31m
+                [36m<svg[31m
+                  [33maria-hidden[31m=[32m"true"[31m
+                  [33mfill[31m=[32m"none"[31m
+                  [33mheight[31m=[32m"20"[31m
+                  [33mviewBox[31m=[32m"0 0 24 24"[31m
+                  [33mwidth[31m=[32m"20"[31m
+                [36m>[31m
+                  [36m<circle[31m
+                    [33mcx[31m=[32m"11"[31m
+                    [33mcy[31m=[32m"11"[31m
+                    [33mr[31m=[32m"6.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M16 16L20.5 20.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M8.5 11.2L10.3 13L13.8 9.2"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-linejoin[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2"[31m
+                  [36m/>[31m
+                [36m</svg>[31m
+              [36m</span>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex flex-col leading-none"[31m
+              [36m>[31m
+                [36m<span[31m
+                  [33mclass[31m=[32m"text-base font-bold tracking-[-0.02em] text-text-primary"[31m
+                [36m>[31m
+                  [0mHireLens[0m
+                [36m</span>[31m
+              [36m</span>[31m
+            [36m</div>[31m
+          [36m</a>[31m
+          [36m<nav[31m
+            [33maria-label[31m=[32m"Primary navigation"[31m
+            [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#features"[31m
+            [36m>[31m
+              [0mFeatures[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#how-it-works"[31m
+            [36m>[31m
+              [0mHow it works[0m
+            [36m</a>[31m
+          [36m</nav>[31m
+          [36m<div[31m
+            [33mclass[31m=[32m"hidden items-center gap-2 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/login"[31m
+            [36m>[31m
+              [0mSign in[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/register"[31m
+            [36m>[31m
+              [0mGet started[0m
+              [36m<svg[31m
+                [33maria-hidden[31m=[32m"true"[31m
+                [33mclass[31m=[32m"lucide lucide-arrow-right h-3.5 w-3.5"[31m
+                [33mfill[31m=[32m"none"[31m
+                [33mheight[31m=[32m"24"[31m
+                [33mstroke[31m=[32m"currentColor"[31m
+                [33mstroke-linecap[31m=[32m"round"[31m
+                [33mstroke-linejoin[31m=[32m"round"[31m
+                [33mstroke-width[31m=[32m"2"[31m
+                [33mviewBox[31m=[32m"0 0 24 24"[31m
+                [33mwidth[31m=[32m"24"[31m
+                [33mxmlns[31m=[32m"http://www.w3.org/2000/svg"[31m
+              [36m>[31m
+                [36m<path[31m
+                  [33md[31m=[32m"M...[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mprovides skip navigation and section navigation links[32m 265[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "link" and name "Product"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Features":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m/>[31m
+
+  --------------------------------------------------link:
+
+  Name "How it works":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<nav[31m
+  [33maria-label[31m=[32m"Primary navigation"[31m
+  [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+[36m>[31m
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m>[31m
+    [0mFeatures[0m
+  [36m</a>[31m
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m>[31m
+    [0mHow it works[0m
+  [36m</a>[31m
+[36m</nav>[31m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mshows retryable errors for account details and sessions without blocking the rest of the page[33m 693[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mvalidates minimum password length and password confirmation[33m 2247[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22mvalidates email, code format, password length, and confirmation mismatch[33m 1212[2mms[22m[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mroutes Get Started and Sign in actions to registration and login[32m 114[2mms[22m[39m
+[31m   → expected 2 to be greater than or equal to 3[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mshows an Open dashboard action in the header for authenticated users[32m 80[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "link" and name `/open dashboard/i`
+
+Here are the accessible roles:
+
+  link:
+
+  Name "HireLens home":
+  [36m<a[31m
+    [33maria-label[31m=[32m"HireLens home"[31m
+    [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"/"[31m
+  [36m/>[31m
+
+  Name "Features":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m/>[31m
+
+  Name "How it works":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Primary navigation":
+  [36m<nav[31m
+    [33maria-label[31m=[32m"Primary navigation"[31m
+    [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<header[31m
+  [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+[36m>[31m
+  [36m<div[31m
+    [33mclass[31m=[32m"relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"[31m
+  [36m>[31m
+    [36m<a[31m
+      [33maria-label[31m=[32m"HireLens home"[31m
+      [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+      [33mhref[31m=[32m"/"[31m
+    [36m>[31m
+      [36m<div[31m
+        [33mclass[31m=[32m"inline-flex items-center gap-2.5"[31m
+      [36m>[31m
+        [36m<span[31m
+          [33mclass[31m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] bg-brand-600 text-white"[31m
+        [36m>[31m
+          [36m<svg[31m
+            [33maria-hidden[31m=[32m"true"[31m
+            [33mfill[31m=[32m"none"[31m
+            [33mheight[31m=[32m"20"[31m
+            [33mviewBox[31m=[32m"0 0 24 24"[31m
+            [33mwidth[31m=[32m"20"[31m
+          [36m>[31m
+            [36m<circle[31m
+              [33mcx[31m=[32m"11"[31m
+              [33mcy[31m=[32m"11"[31m
+              [33mr[31m=[32m"6.5"[31m
+              [33mstroke[31m=[32m"currentColor"[31m
+              [33mstroke-width[31m=[32m"2.2"[31m
+            [36m/>[31m
+            [36m<path[31m
+              [33md[31m=[32m"M16 16L20.5 20.5"[31m
+              [33mstroke[31m=[32m"currentColor"[31m
+              [33mstroke-linecap[31m=[32m"round"[31m
+              [33mstroke-width[31m=[32m"2.2"[31m
+            [36m/>[31m
+            [36m<path[31m
+              [33md[31m=[32m"M8.5 11.2L10.3 13L13.8 9.2"[31m
+              [33mstroke[31m=[32m"currentColor"[31m
+              [33mstroke-linecap[31m=[32m"round"[31m
+              [33mstroke-linejoin[31m=[32m"round"[31m
+              [33mstroke-width[31m=[32m"2"[31m
+            [36m/>[31m
+          [36m</svg>[31m
+        [36m</span>[31m
+        [36m<span[31m
+          [33mclass[31m=[32m"flex flex-col leading-none"[31m
+        [36m>[31m
+          [36m<span[31m
+            [33mclass[31m=[32m"text-base font-bold tracking-[-0.02em] text-text-primary"[31m
+          [36m>[31m
+            [0mHireLens[0m
+          [36m</span>[31m
+        [36m</span>[31m
+      [36m</div>[31m
+    [36m</a>[31m
+    [36m<nav[31m
+      [33maria-label[31m=[32m"Primary navigation"[31m
+      [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+    [36m>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+        [33mhref[31m=[32m"#features"[31m
+      [36m>[31m
+        [0mFeatures[0m
+      [36m</a>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+        [33mhref[31m=[32m"#how-it-works"[31m
+      [36m>[31m
+        [0mHow it works[0m
+      [36m</a>[31m
+    [36m</nav>[31m
+    [36m<div[31m
+      [33mclass[31m=[32m"hidden items-center gap-2 lg:flex"[31m
+    [36m>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+        [33mhref[31m=[32m"/login"[31m
+      [36m>[31m
+        [0mSign in[0m
+      [36m</a>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+        [33mhref[31m=[32m"/register"[31m
+      [36m>[31m
+        [0mGet started[0m
+        [36m<svg[31m
+          [33maria-hidden[31m=[32m"true"[31m
+          [33mclass[31m=[32m"lucide lucide-arrow-right h-3.5 w-3.5"[31m
+          [33mfill[31m=[32m"none"[31m
+          [33mheight[31m=[32m"24"[31m
+          [33mstroke[31m=[32m"currentColor"[31m
+          [33mstroke-linecap[31m=[32m"round"[31m
+          [33mstroke-linejoin[31m=[32m"round"[31m
+          [33mstroke-width[31m=[32m"2"[31m
+          [33mviewBox[31m=[32m"0 0 24 24"[31m
+          [33mwidth[31m=[32m"24"[31m
+          [33mxmlns[31m=[32m"http://www.w3.org/2000/svg"[31m
+        [36m>[31m
+          [36m<path[31m
+            [33md[31m=[32m"M5 12h14"[31m
+          [36m/>[31m
+          [36m<path[31m
+            [33md[31m=[32m"m12 5 7 7-7 7"[31m
+          [36m/>[31m
+        [36m</svg>[31m
+      [36m</a>[31m
+    [36m</div>[31m
+  [36m</div>[31m
+[36m</header>[31m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mfocuses the first invalid field when submitted empty[32m 200[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mlinks unverified users to verification with a safe next path[33m 1016[2mms[22m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mrequires confirmation before revoking another session, shows loading, and removes it after success[33m 667[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mtoggles each password field independently[32m 272[2mms[22m[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mopens the mobile navigation menu and closes it with Escape[33m 547[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "button" and name "Open navigation menu"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to main content":
+  [36m<a[31m
+    [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#main-content"[31m
+  [36m/>[31m
+
+  Name "HireLens home":
+  [36m<a[31m
+    [33maria-label[31m=[32m"HireLens home"[31m
+    [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"/"[31m
+  [36m/>[31m
+
+  Name "Features":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m/>[31m
+
+  Name "How it works":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Explore Platform":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed shadow-[var(--shadow-xs)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] bg-white text-brand-700 shadow-none hover:bg-brand-50 hover:text-brand-800 active:bg-brand-100 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border shadow-[var(--shadow-xs)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] border-white/20 bg-white/5 text-white shadow-none hover:border-white/40 hover:bg-white/10 hover:text-white active:bg-white/15 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[31m
+    [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Primary navigation":
+  [36m<nav[31m
+    [33maria-label[31m=[32m"Primary navigation"[31m
+    [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  [36m<main[31m
+    [33mid[31m=[32m"main-content"[31m
+    [33mtabindex[31m=[32m"-1"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  region:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"hero-heading"[31m
+    [33mclass[31m=[32m"relative py-12 sm:py-16 lg:py-20"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"features-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 border-y border-border-subtle bg-surface py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"features"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"how-it-works-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"how-it-works"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<h1[31m
+    [33mclass[31m=[32m"mt-4 text-4xl font-bold tracking-[-0.035em] text-text-primary sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]"[31m
+    [33mid[31m=[32m"hero-heading"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"features-heading"[31m
+  [36m/>[31m
+
+  Name "Structured resume profiles":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Explainable AI matching":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Recruiter workflow":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"how-it-works-heading"[31m
+  [36m/>[31m
+
+  Name "Create a job":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Upload resumes":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Match and decide":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Ready to see the evidence behind your next hire?":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-white sm:text-3xl"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-5 max-w-xl text-base leading-relaxed text-text-body sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-200"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-3 text-sm leading-relaxed text-brand-100 sm:text-base"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  img:
+
+  Name "Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores.":
+  [36m<div[31m
+    [33maria-label[31m=[32m"Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores."[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[31m
+    [33mclass[31m=[32m"relative grid gap-6 md:grid-cols-3 md:gap-8"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div>[31m
+    [36m<div[31m
+      [33mclass[31m=[32m"min-h-screen bg-canvas"[31m
+    [36m>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+        [33mhref[31m=[32m"#main-content"[31m
+      [36m>[31m
+        [0mSkip to main content[0m
+      [36m</a>[31m
+      [36m<header[31m
+        [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+      [36m>[31m
+        [36m<div[31m
+          [33mclass[31m=[32m"relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"[31m
+        [36m>[31m
+          [36m<a[31m
+            [33maria-label[31m=[32m"HireLens home"[31m
+            [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+            [33mhref[31m=[32m"/"[31m
+          [36m>[31m
+            [36m<div[31m
+              [33mclass[31m=[32m"inline-flex items-center gap-2.5"[31m
+            [36m>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] bg-brand-600 text-white"[31m
+              [36m>[31m
+                [36m<svg[31m
+                  [33maria-hidden[31m=[32m"true"[31m
+                  [33mfill[31m=[32m"none"[31m
+                  [33mheight[31m=[32m"20"[31m
+                  [33mviewBox[31m=[32m"0 0 24 24"[31m
+                  [33mwidth[31m=[32m"20"[31m
+                [36m>[31m
+                  [36m<circle[31m
+                    [33mcx[31m=[32m"11"[31m
+                    [33mcy[31m=[32m"11"[31m
+                    [33mr[31m=[32m"6.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M16 16L20.5 20.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M8.5 11.2L10.3 13L13.8 9.2"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-linejoin[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2"[31m
+                  [36m/>[31m
+                [36m</svg>[31m
+              [36m</span>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex flex-col leading-none"[31m
+              [36m>[31m
+                [36m<span[31m
+                  [33mclass[31m=[32m"text-base font-bold tracking-[-0.02em] text-text-primary"[31m
+                [36m>[31m
+                  [0mHireLens[0m
+                [36m</span>[31m
+              [36m</span>[31m
+            [36m</div>[31m
+          [36m</a>[31m
+          [36m<nav[31m
+            [33maria-label[31m=[32m"Primary navigation"[31m
+            [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#features"[31m
+            [36m>[31m
+              [0mFeatures[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#how-it-works"[31m
+            [36m>[31m
+              [0mHow it works[0m
+            [36m</a>[31m
+          [36m</nav>[31m
+          [36m<div[31m
+            [33mclass[31m=[32m"hidden items-center gap-2 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/login"[31m
+            [36m>[31m
+              [0mSign in[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/register"[31m
+            [36m>[31m
+              [0mGet started[0m
+              [36m<svg[31m
+                [33maria-hidden[31m=[32m"true"[31m
+                [33mclass[31m=[32m"lucide lucide-arrow-right h-3.5 w-3.5"[31m
+                [33mfill[31m=[32m"none"[31m
+                [33mheight[31m=[32m"24"[31m
+                [33mstroke[31m=[32m"currentColor"[31m
+                [33mstroke-linecap[31m=[32m"round"[31m
+                [33mstroke-linejoin[31m=[32m"round"[31m
+                [33mstroke-width[31m=[32m"2"[31m
+                [33mviewBox[31m=[32m"0 0 24 24"[31m
+                [33mwidth[31m=[32m"24"[31m
+                [33mxmlns[31m=[32m"http://www.w3.org/2000/svg"[31m
+              [36m>[31m
+                [36m<path[31m
+                  [33md[31m=[32m"M...[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mshows revoke errors inside the confirmation dialog and leaves sessions unchanged[33m 459[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mdrops unsafe next values when linking an unverified user to verification[33m 793[2mms[22m[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mrenders accessible progress bars in the product showcase[33m 529[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "progressbar" and name `/required skills: 92 out of 100/i`
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to main content":
+  [36m<a[31m
+    [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#main-content"[31m
+  [36m/>[31m
+
+  Name "HireLens home":
+  [36m<a[31m
+    [33maria-label[31m=[32m"HireLens home"[31m
+    [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"/"[31m
+  [36m/>[31m
+
+  Name "Features":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m/>[31m
+
+  Name "How it works":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Explore Platform":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed shadow-[var(--shadow-xs)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] bg-white text-brand-700 shadow-none hover:bg-brand-50 hover:text-brand-800 active:bg-brand-100 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border shadow-[var(--shadow-xs)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] border-white/20 bg-white/5 text-white shadow-none hover:border-white/40 hover:bg-white/10 hover:text-white active:bg-white/15 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[31m
+    [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Primary navigation":
+  [36m<nav[31m
+    [33maria-label[31m=[32m"Primary navigation"[31m
+    [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  [36m<main[31m
+    [33mid[31m=[32m"main-content"[31m
+    [33mtabindex[31m=[32m"-1"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  region:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"hero-heading"[31m
+    [33mclass[31m=[32m"relative py-12 sm:py-16 lg:py-20"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"features-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 border-y border-border-subtle bg-surface py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"features"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"how-it-works-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"how-it-works"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<h1[31m
+    [33mclass[31m=[32m"mt-4 text-4xl font-bold tracking-[-0.035em] text-text-primary sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]"[31m
+    [33mid[31m=[32m"hero-heading"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"features-heading"[31m
+  [36m/>[31m
+
+  Name "Structured resume profiles":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Explainable AI matching":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Recruiter workflow":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"how-it-works-heading"[31m
+  [36m/>[31m
+
+  Name "Create a job":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Upload resumes":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Match and decide":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Ready to see the evidence behind your next hire?":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-white sm:text-3xl"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-5 max-w-xl text-base leading-relaxed text-text-body sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-200"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-3 text-sm leading-relaxed text-brand-100 sm:text-base"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  img:
+
+  Name "Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores.":
+  [36m<div[31m
+    [33maria-label[31m=[32m"Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores."[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[31m
+    [33mclass[31m=[32m"relative grid gap-6 md:grid-cols-3 md:gap-8"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div>[31m
+    [36m<div[31m
+      [33mclass[31m=[32m"min-h-screen bg-canvas"[31m
+    [36m>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+        [33mhref[31m=[32m"#main-content"[31m
+      [36m>[31m
+        [0mSkip to main content[0m
+      [36m</a>[31m
+      [36m<header[31m
+        [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+      [36m>[31m
+        [36m<div[31m
+          [33mclass[31m=[32m"relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"[31m
+        [36m>[31m
+          [36m<a[31m
+            [33maria-label[31m=[32m"HireLens home"[31m
+            [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+            [33mhref[31m=[32m"/"[31m
+          [36m>[31m
+            [36m<div[31m
+              [33mclass[31m=[32m"inline-flex items-center gap-2.5"[31m
+            [36m>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] bg-brand-600 text-white"[31m
+              [36m>[31m
+                [36m<svg[31m
+                  [33maria-hidden[31m=[32m"true"[31m
+                  [33mfill[31m=[32m"none"[31m
+                  [33mheight[31m=[32m"20"[31m
+                  [33mviewBox[31m=[32m"0 0 24 24"[31m
+                  [33mwidth[31m=[32m"20"[31m
+                [36m>[31m
+                  [36m<circle[31m
+                    [33mcx[31m=[32m"11"[31m
+                    [33mcy[31m=[32m"11"[31m
+                    [33mr[31m=[32m"6.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M16 16L20.5 20.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M8.5 11.2L10.3 13L13.8 9.2"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-linejoin[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2"[31m
+                  [36m/>[31m
+                [36m</svg>[31m
+              [36m</span>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex flex-col leading-none"[31m
+              [36m>[31m
+                [36m<span[31m
+                  [33mclass[31m=[32m"text-base font-bold tracking-[-0.02em] text-text-primary"[31m
+                [36m>[31m
+                  [0mHireLens[0m
+                [36m</span>[31m
+              [36m</span>[31m
+            [36m</div>[31m
+          [36m</a>[31m
+          [36m<nav[31m
+            [33maria-label[31m=[32m"Primary navigation"[31m
+            [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#features"[31m
+            [36m>[31m
+              [0mFeatures[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#how-it-works"[31m
+            [36m>[31m
+              [0mHow it works[0m
+            [36m</a>[31m
+          [36m</nav>[31m
+          [36m<div[31m
+            [33mclass[31m=[32m"hidden items-center gap-2 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/login"[31m
+            [36m>[31m
+              [0mSign in[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/register"[31m
+            [36m>[31m
+              [0mGet started[0m
+              [36m<svg[31m
+                [33maria-hidden[31m=[32m"true"[31m
+                [33mclass[31m=[32m"lucide lucide-arrow-right h-3.5 w-3.5"[31m
+                [33mfill[31m=[32m"none"[31m
+                [33mheight[31m=[32m"24"[31m
+                [33mstroke[31m=[32m"currentColor"[31m
+                [33mstroke-linecap[31m=[32m"round"[31m
+                [33mstroke-linejoin[31m=[32m"round"[31m
+                [33mstroke-width[31m=[32m"2"[31m
+                [33mviewBox[31m=[32m"0 0 24 24"[31m
+                [33mwidth[31m=[32m"24"[31m
+                [33mxmlns[31m=[32m"http://www.w3.org/2000/svg"[31m
+              [36m>[31m
+                [36m<path[31m
+                  [33md[31m=[32m"M...[39m
+ [31m×[39m src/test/landing-page.test.tsx[2m > [22mPublic landing page[2m > [22mrenders footer navigation to sections and account routes[33m 485[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "contentinfo"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to main content":
+  [36m<a[31m
+    [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#main-content"[31m
+  [36m/>[31m
+
+  Name "HireLens home":
+  [36m<a[31m
+    [33maria-label[31m=[32m"HireLens home"[31m
+    [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"/"[31m
+  [36m/>[31m
+
+  Name "Features":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#features"[31m
+  [36m/>[31m
+
+  Name "How it works":
+  [36m<a[31m
+    [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+    [33mhref[31m=[32m"#how-it-works"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Explore Platform":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] w-full sm:w-auto"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary active:bg-surface-muted focus-visible:ring-[var(--hl-ring-brand)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Get Started":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed shadow-[var(--shadow-xs)] disabled:bg-brand-400 disabled:opacity-80 h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] bg-white text-brand-700 shadow-none hover:bg-brand-50 hover:text-brand-800 active:bg-brand-100 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/register"[31m
+  [36m/>[31m
+
+  Name "Sign in":
+  [36m<a[31m
+    [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed border shadow-[var(--shadow-xs)] disabled:border-border-subtle disabled:bg-surface-subtle disabled:text-text-muted h-11 px-5 text-sm gap-2 rounded-[var(--radius-control)] border-white/20 bg-white/5 text-white shadow-none hover:border-white/40 hover:bg-white/10 hover:text-white active:bg-white/15 focus-visible:ring-white/40"[31m
+    [33mhref[31m=[32m"/login"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[31m
+    [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Primary navigation":
+  [36m<nav[31m
+    [33maria-label[31m=[32m"Primary navigation"[31m
+    [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  [36m<main[31m
+    [33mid[31m=[32m"main-content"[31m
+    [33mtabindex[31m=[32m"-1"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  region:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"hero-heading"[31m
+    [33mclass[31m=[32m"relative py-12 sm:py-16 lg:py-20"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"features-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 border-y border-border-subtle bg-surface py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"features"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<section[31m
+    [33maria-labelledby[31m=[32m"how-it-works-heading"[31m
+    [33mclass[31m=[32m"scroll-mt-24 py-10 sm:py-16 lg:py-20"[31m
+    [33mid[31m=[32m"how-it-works"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Smarter hiring. Better decisions.":
+  [36m<h1[31m
+    [33mclass[31m=[32m"mt-4 text-4xl font-bold tracking-[-0.035em] text-text-primary sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]"[31m
+    [33mid[31m=[32m"hero-heading"[31m
+  [36m/>[31m
+
+  Name "Everything you need to move from resume to decision.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"features-heading"[31m
+  [36m/>[31m
+
+  Name "Structured resume profiles":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Explainable AI matching":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Recruiter workflow":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-3 text-base font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "A clearer path from applications to shortlist.":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-text-primary sm:text-3xl"[31m
+    [33mid[31m=[32m"how-it-works-heading"[31m
+  [36m/>[31m
+
+  Name "Create a job":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Upload resumes":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Match and decide":
+  [36m<h3[31m
+    [33mclass[31m=[32m"mt-2 text-lg font-semibold tracking-[-0.015em] text-text-primary"[31m
+  [36m/>[31m
+
+  Name "Ready to see the evidence behind your next hire?":
+  [36m<h2[31m
+    [33mclass[31m=[32m"mt-3 text-2xl font-bold tracking-[-0.03em] text-white sm:text-3xl"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-5 max-w-xl text-base leading-relaxed text-text-body sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-4 text-base leading-relaxed text-text-secondary sm:text-lg"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-2 max-w-xs text-sm leading-relaxed text-text-secondary"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"text-xs font-semibold uppercase tracking-[0.16em] text-brand-200"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<p[31m
+    [33mclass[31m=[32m"mt-3 text-sm leading-relaxed text-brand-100 sm:text-base"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  img:
+
+  Name "Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores.":
+  [36m<div[31m
+    [33maria-label[31m=[32m"Illustrative HireLens product preview showing ranked candidates for a Senior Product Designer role with evidence-backed match scores."[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ol[31m
+    [33mclass[31m=[32m"relative grid gap-6 md:grid-cols-3 md:gap-8"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<li[31m
+    [33mclass[31m=[32m"flex flex-col items-start md:items-center md:text-center"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div>[31m
+    [36m<div[31m
+      [33mclass[31m=[32m"min-h-screen bg-canvas"[31m
+    [36m>[31m
+      [36m<a[31m
+        [33mclass[31m=[32m"sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus-ring-[var(--hl-ring-brand)]"[31m
+        [33mhref[31m=[32m"#main-content"[31m
+      [36m>[31m
+        [0mSkip to main content[0m
+      [36m</a>[31m
+      [36m<header[31m
+        [33mclass[31m=[32m"sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"[31m
+      [36m>[31m
+        [36m<div[31m
+          [33mclass[31m=[32m"relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"[31m
+        [36m>[31m
+          [36m<a[31m
+            [33maria-label[31m=[32m"HireLens home"[31m
+            [33mclass[31m=[32m"shrink-0 rounded-[var(--radius-control)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+            [33mhref[31m=[32m"/"[31m
+          [36m>[31m
+            [36m<div[31m
+              [33mclass[31m=[32m"inline-flex items-center gap-2.5"[31m
+            [36m>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] shadow-[var(--shadow-xs)] bg-brand-600 text-white"[31m
+              [36m>[31m
+                [36m<svg[31m
+                  [33maria-hidden[31m=[32m"true"[31m
+                  [33mfill[31m=[32m"none"[31m
+                  [33mheight[31m=[32m"20"[31m
+                  [33mviewBox[31m=[32m"0 0 24 24"[31m
+                  [33mwidth[31m=[32m"20"[31m
+                [36m>[31m
+                  [36m<circle[31m
+                    [33mcx[31m=[32m"11"[31m
+                    [33mcy[31m=[32m"11"[31m
+                    [33mr[31m=[32m"6.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M16 16L20.5 20.5"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2.2"[31m
+                  [36m/>[31m
+                  [36m<path[31m
+                    [33md[31m=[32m"M8.5 11.2L10.3 13L13.8 9.2"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-linejoin[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"2"[31m
+                  [36m/>[31m
+                [36m</svg>[31m
+              [36m</span>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"flex flex-col leading-none"[31m
+              [36m>[31m
+                [36m<span[31m
+                  [33mclass[31m=[32m"text-base font-bold tracking-[-0.02em] text-text-primary"[31m
+                [36m>[31m
+                  [0mHireLens[0m
+                [36m</span>[31m
+              [36m</span>[31m
+            [36m</div>[31m
+          [36m</a>[31m
+          [36m<nav[31m
+            [33maria-label[31m=[32m"Primary navigation"[31m
+            [33mclass[31m=[32m"hidden items-center gap-1 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#features"[31m
+            [36m>[31m
+              [0mFeatures[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"[31m
+              [33mhref[31m=[32m"#how-it-works"[31m
+            [36m>[31m
+              [0mHow it works[0m
+            [36m</a>[31m
+          [36m</nav>[31m
+          [36m<div[31m
+            [33mclass[31m=[32m"hidden items-center gap-2 lg:flex"[31m
+          [36m>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary active:bg-slate-200/70 focus-visible:ring-[var(--hl-ring-brand)] disabled:text-text-muted disabled:hover:bg-transparent h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/login"[31m
+            [36m>[31m
+              [0mSign in[0m
+            [36m</a>[31m
+            [36m<a[31m
+              [33mclass[31m=[32m"inline-flex shrink-0 cursor-pointer items-center justify-center font-medium tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow] duration-[var(--hl-duration-fast)] ease-[var(--hl-ease)] focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed bg-brand-600 text-white shadow-[var(--shadow-xs)] hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-[var(--hl-ring-brand)] disabled:bg-brand-400 disabled:opacity-80 h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]"[31m
+              [33mhref[31m=[32m"/register"[31m
+            [36m>[31m
+              [0mGet started[0m
+              [36m<svg[31m
+                [33maria-hidden[31m=[32m"true"[31m
+                [33mclass[31m=[32m"lucide lucide-arrow-right h-3.5 w-3.5"[31m
+                [33mfill[31m=[32m"none"[31m
+                [33mheight[31m=[32m"24"[31m
+                [33mstroke[31m=[32m"currentColor"[31m
+                [33mstroke-linecap[31m=[32m"round"[31m
+                [33mstroke-linejoin[31m=[32m"round"[31m
+                [33mstroke-width[31m=[32m"2"[31m
+                [33mviewBox[31m=[32m"0 0 24 24"[31m
+                [33mwidth[31m=[32m"24"[31m
+                [33mxmlns[31m=[32m"http://www.w3.org/2000/svg"[31m
+              [36m>[31m
+                [36m<path[31m
+                  [33md[31m=[32m"M...[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22msigns out locally and redirects to login when the current session is revoked[33m 317[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22msanitizes the code, supports password visibility controls, submits, and redirects with reset feedback[33m 1267[2mms[22m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mrequires confirmation, shows loading, and redirects after signing out of all sessions[33m 449[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mclears the unverified-email link when the email is edited[33m 724[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mpropagates a safe next path to registration and drops unsafe paths[32m 63[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mregisters and redirects to email verification without logging in[33m 1344[2mms[22m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mshows logout-all errors inside the confirmation dialog and keeps the user signed in[33m 397[2mms[22m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mrenders an empty state when there are no tracked sessions and refreshes the list on demand[33m 317[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22msigns in and redirects to safe next path[33m 738[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22mdrops unsafe next values after a successful reset[33m 1388[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mpreserves a safe next path through registration and verification[33m 1433[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mredirects unsafe next values to the dashboard[33m 720[2mms[22m[39m
+ [32m✓[39m src/test/account-settings-page.test.tsx[2m > [22mAccountSettingsPage[2m > [22mreplaces the token and reloads sessions after a successful password change[33m 1158[2mms[22m[39m
+ [32m✓[39m src/test/job-new-page.test.tsx[2m > [22mNewJobPage[2m > [22msubmits the trimmed payload, shows loading, and navigates to the created job[33m 4728[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22muses the default success message when the API response has no message[33m 1316[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mshows a busy state while signing in[33m 761[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mdrops unsafe next values from the verification redirect[33m 1297[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mdisplays and dismisses API error message on invalid credentials[33m 752[2mms[22m[39m
+ [32m✓[39m src/components/auth/login-form.test.tsx[2m > [22mLoginForm[2m > [22mredirects authenticated users to the intended destination[32m 90[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22mrenders template list, stat cards, and Use in New Job link[33m 352[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22mfilters templates by category tabs and shows email drafting notice[32m 253[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22mdisplays an invalid or expired code error without redirecting and allows retry[33m 1385[2mms[22m[39m
+ [32m✓[39m src/test/job-new-page.test.tsx[2m > [22mNewJobPage[2m > [22mshows API submission errors and clears them when the form changes[33m 1980[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22msearches templates and supports clearing filters[33m 825[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22muses the normalized email returned by registration for verification[33m 1450[2mms[22m[39m
+ [32m✓[39m src/test/job-new-page.test.tsx[2m > [22mNewJobPage[2m > [22mwarns before unloading and confirms discarding dirty changes on cancel[33m 693[2mms[22m[39m
+ [32m✓[39m src/components/auth/reset-password-form.test.tsx[2m > [22mResetPasswordForm[2m > [22mshows a busy state while resetting the password[33m 1363[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mshows a loading state, then renders jobs with verified query defaults[33m 428[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22mvalidates email templates and creates a valid template[33m 1068[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mshows a busy state while creating the workspace[33m 1329[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22mrenders safe email placeholder preview inside preview dialog[33m 445[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22mduplicates and deletes templates with confirmation[33m 645[2mms[22m[39m
+ [32m✓[39m src/test/templates-page.test.tsx[2m > [22mTemplatesPage[2m > [22mshows empty and error states with retry[33m 337[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22msends debounced search, department, status, and sort options[33m 1551[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mpaginates and resets to page one when page size changes[33m 614[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mshows an email delivery error and stays on the registration form[33m 1729[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mshows unfiltered and filtered empty states and clears filters[33m 555[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mshows an error with retry and supports manual refresh[32m 265[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mshows loading then renders configured weights, ranked matches, scores, statuses, links, and skill evidence[33m 624[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mconfirms archive, handles cancellation and failure, and refreshes on success[33m 541[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mdoes not automatically sign in when registration fails[33m 1297[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mopens explanation dialog distinguishing raw score, applied weight, contribution, and direct vs inferred evidence[33m 564[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mswitches between All Jobs, Active Jobs, and Closed Jobs tabs and documents archive exclusion[33m 355[2mms[22m[39m
+ [32m✓[39m src/test/jobs-listing.test.tsx[2m > [22mJobsPage[2m > [22mloads /jobs?status=closed in a single filtered request without an initial unfiltered fetch[32m 111[2mms[22m[39m
+ [32m✓[39m src/test/interviews-page.test.tsx[2m > [22mInterviewsPage[2m > [22mrenders interviews table, stats, filters, and switches to agenda view[33m 695[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22msupports server min_score filtering with validation and server sort options[33m 953[2mms[22m[39m
+ [32m✓[39m src/test/interviews-page.test.tsx[2m > [22mInterviewsPage[2m > [22mapplies scope tabs and filters cleanly[33m 447[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mclearly scopes match status filtering to the current page only[32m 208[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mdisplays duplicate email conflict error clearly[33m 1368[2mms[22m[39m
+ [32m✓[39m src/components/auth/register-form.test.tsx[2m > [22mRegisterForm[2m > [22mredirects authenticated users to the intended destination[32m 91[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mcompares 2 selected candidates side by side using loaded matching data[33m 1131[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mshows loading then renders latest resume rows, candidate details, links, and job options[33m 724[2mms[22m[39m
+ [32m✓[39m src/test/interviews-page.test.tsx[2m > [22mInterviewsPage[2m > [22mvalidates and schedules a new interview[33m 1421[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mpaginates through matched candidates and clears comparison selection[33m 398[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mrenders empty, 404 not-found, and retryable error states cleanly[33m 584[2mms[22m[39m
+ [32m✓[39m src/components/account/change-password-form.test.tsx[2m > [22mChangePasswordForm[2m > [22mvalidates required fields, password length, and confirmation mismatch before submitting[33m 1342[2mms[22m[39m
+ [32m✓[39m src/test/job-matches-page.test.tsx[2m > [22mJobMatchesPage[2m > [22mswitches to the Shortlisted tab and loads workflowApi.listShortlist[32m 218[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mexports verify-email page metadata[32m 3[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mprefills the email and validates an empty code[33m 383[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mdebounces search, applies filters, paginates, changes page size, and clears filters[33m 1759[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mvalidates email and six-digit code formats and focuses the first invalid field[33m 699[2mms[22m[39m
+ [32m✓[39m src/components/account/change-password-form.test.tsx[2m > [22mChangePasswordForm[2m > [22mshows loading state, changes the password, updates the token, clears fields, and refreshes sessions[33m 1256[2mms[22m[39m
+ [32m✓[39m src/test/interviews-page.test.tsx[2m > [22mInterviewsPage[2m > [22mopens details dialog, cancels interview, submits feedback, and handles duplicate 409[33m 2090[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22msanitizes the code, verifies the email, and redirects with a safe next path[32m 283[2mms[22m[39m
+ [32m✓[39m src/test/interviews-page.test.tsx[2m > [22mInterviewsPage[2m > [22mrenders error state and retries successfully[32m 282[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mdrops unsafe next values after successful verification[33m 327[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mpreserves a safe next path on the back-to-sign-in link[32m 89[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mshows a filtered empty state and clears filters back to results[33m 900[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mdisplays an invalid or expired code error without redirecting[33m 405[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mshows the unfiltered empty state and opens the upload dialog[33m 432[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mshows a candidate load error and retries[33m 357[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mshows a busy state while verifying[33m 467[2mms[22m[39m
+ [32m✓[39m src/components/account/change-password-form.test.tsx[2m > [22mChangePasswordForm[2m > [22mdisplays server errors, preserves input for retry, and does not update the token[33m 1709[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mwarns when jobs fail to load and retries the job list[33m 389[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mpolls active statuses until terminal and then stops[32m 184[2mms[22m[39m
+ [32m✓[39m src/test/resumes-page.test.tsx[2m > [22mResumesPage[2m > [22mpauses polling on failure and resumes through manual retry[33m 331[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mresends the verification code and starts the 60-second cooldown[33m 383[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mcounts down the resend cooldown and re-enables resend[33m 605[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mstarts the cooldown and shows the API error when resend is rate limited[32m 132[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mprefills an email address provided in the query string[32m 142[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mshows a resend error without a cooldown for non-rate-limit failures[32m 98[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mvalidates the email before requesting a resend[32m 288[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mvalidates the email field and focuses the first invalid field[33m 663[2mms[22m[39m
+ [32m✓[39m src/components/auth/verify-email-form.test.tsx[2m > [22mVerifyEmailForm[2m > [22mresets the cooldown when the email address changes[33m 699[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mrequests a reset code, shows the generic success, and links to reset-password with a safe next path[33m 702[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mshows loading then renders candidate rows, skills, statuses, links, and job options[33m 914[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mdrops unsafe next values from the back link and reset link[33m 624[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22muses the generic message when the API response has no message[33m 473[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mclears the success state when the email is edited[33m 474[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mdebounces search and skill filters, applies filters, paginates, changes page size, and clears filters[33m 1384[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mPhase 8 workflow labels[2m > [22mmatches backend transition and decision rules exactly[32m 10[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mdisplays and dismisses API errors without showing a success state[33m 529[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mshows a filtered empty state and clears filters back to results[33m 593[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mloads empty history as New status and shortlists candidate cleanly[33m 474[2mms[22m[39m
+ [32m✓[39m src/components/auth/forgot-password-form.test.tsx[2m > [22mForgotPasswordForm[2m > [22mshows a busy state while requesting a reset code[33m 524[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mshows the unfiltered empty state[32m 114[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mremoves from shortlist after confirmation dialog[33m 329[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mshows a candidate load error and retries[32m 238[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mwarns when jobs fail to load and retries the job list[33m 323[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mpolls active statuses until terminal and then stops[32m 157[2mms[22m[39m
+ [32m✓[39m src/test/candidates-page.test.tsx[2m > [22mCandidatesPage[2m > [22mpauses polling on failure and resumes through manual retry[32m 271[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mrecords explicit hiring decisions with optional reason and handles errors without losing notes[33m 1206[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mupdates status directly via workflowApi.updateStatus with null reason when blank[33m 321[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mlocks terminal statuses and prevents further mutations[32m 70[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mprevents duplicate shortlist submissions while mutation is pending[32m 223[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mdisables workflow without calling backend when job is archived[32m 8[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mCandidateWorkflowPanel[2m > [22mshows error state and retries when history API fails with 401 or network error[32m 99[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mWorkflowHistoryTimeline[2m > [22mrenders transitions, actor labels, timestamps, and reasons[32m 22[2mms[22m[39m
+ [32m✓[39m src/test/workflow-components.test.tsx[2m > [22mShortlistPanel[2m > [22mrenders shortlisted candidates and removes after confirmation[32m 192[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mNavigation config and breadcrumbs[2m > [22mhighlights active routes and query-scoped job views correctly[32m 9[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mNavigation config and breadcrumbs[2m > [22mgenerates accurate breadcrumbs for nested routes[32m 3[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22mrenders all required sections and links for admins and hides Team Management for recruiters[33m 810[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mshows loading then renders candidate profile, jobs, resumes, metadata, and links[33m 991[2mms[22m[39m
+ [32m✓[39m src/test/job-edit-page.test.tsx[2m > [22mEditJobPage[2m > [22mshows loading then prefilled values and saves updates[33m 2004[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22msupports collapsing the desktop sidebar and persists state[33m 321[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mrenders fallbacks for missing identity, contact, skills, profile, jobs, and resumes[32m 145[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotification helpers[2m > [22mformats unread badge cleanly and sanitizes action URLs[32m 6[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mshows failed extraction messaging and resume extraction error details[32m 121[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mrenders a not-found state for missing candidates[32m 38[2mms[22m[39m
+ [32m✓[39m src/test/job-edit-page.test.tsx[2m > [22mEditJobPage[2m > [22mkeeps the form open and shows update errors[33m 346[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22mopens and closes the mobile drawer with button and Escape[33m 308[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mrenders unread and read notifications with clear visual distinction[33m 521[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mshows a load error and retries successfully[32m 132[2mms[22m[39m
+ [32m✓[39m src/test/job-edit-page.test.tsx[2m > [22mEditJobPage[2m > [22mrecovers from a load error with retry[32m 160[2mms[22m[39m
+ [32m✓[39m src/test/job-edit-page.test.tsx[2m > [22mEditJobPage[2m > [22mshows a not found state for missing jobs[32m 36[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mpolls while any resume is active and stops when processing completes[32m 171[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mpauses polling on failure and resumes through manual retry[32m 248[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mfilters by status tab, type select, and search[33m 567[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mrefreshes manually and preserves the loaded view while refreshing[32m 176[2mms[22m[39m
+ [32m✓[39m src/test/job-edit-page.test.tsx[2m > [22mEditJobPage[2m > [22mconfirms discarding dirty edits and navigates back to the job on cancel[33m 686[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mmarks one notification read, navigates on click, and marks all read[33m 305[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22msupports user profile menu, global search routing, and logout from sidebar and header[33m 788[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22mredirects unauthenticated users via ProtectedRoute[32m 10[2mms[22m[39m
+ [32m✓[39m src/test/candidates-detail-page.test.tsx[2m > [22mCandidateDetailsPage[2m > [22mrefreshes candidate detail after a recruiter workflow mutation[33m 458[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22mdisplays compact unread notification badge in sidebar and header and hides it at zero[33m 306[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mmarks all unread notifications read via header button[32m 236[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mrenders labels for the newer notification types and relative timestamps[32m 137[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22mdoes not break AppShell when unread-count API fails[32m 57[2mms[22m[39m
+ [32m✓[39m src/test/app-shell.test.tsx[2m > [22mAppShell, Sidebar, and Header[2m > [22mshows organization name instead of raw org UUID in sidebar and handles API failure gracefully[32m 202[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mclears all notifications with confirmation dialog[33m 315[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mdeletes a notification with confirmation dialog[33m 338[2mms[22m[39m
+ [32m✓[39m src/test/notifications-page.test.tsx[2m > [22mNotificationsPage[2m > [22mrenders error state with retry and empty state cleanly[32m 176[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22mshows loading then renders job details, skills, overview, and workflow actions[33m 554[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22mrenders empty requirement and optional-field states[32m 67[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22marchives from details with confirmation and handles failure then success[33m 533[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mshows loading then renders resume, candidate, profile, extracted text, job, and metadata[33m 895[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mkeeps resume details visible when extraction and candidate loading fail[32m 125[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mshows processing failure details and empty fallbacks for failed extraction[32m 108[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mrenders a not-found state for missing resumes[32m 34[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22mvalidates and uploads PDF resumes, showing per-file results[33m 732[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mshows a load error and retries successfully[32m 236[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mpolls resume and extraction until terminal and stops without refetching candidate[32m 166[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22mshows upload API failures inside the dialog[33m 393[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22mrecovers from load errors with retry[32m 119[2mms[22m[39m
+ [32m✓[39m src/test/job-details-page.test.tsx[2m > [22mJobDetailsPage[2m > [22mshows a not found state for missing jobs[32m 36[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mpauses polling on failure and retries resume and extraction manually[32m 282[2mms[22m[39m
+ [32m✓[39m src/test/notifications-dropdown.test.tsx[2m > [22mNotificationsDropdown[2m > [22mshows the unread badge and opens a recent notifications dropdown[33m 617[2mms[22m[39m
+ [32m✓[39m src/test/resume-details-page.test.tsx[2m > [22mResumeDetailsPage[2m > [22mrefreshes manually and preserves the loaded view while refreshing[33m 363[2mms[22m[39m
+ [32m✓[39m src/test/notifications-dropdown.test.tsx[2m > [22mNotificationsDropdown[2m > [22mhandles loading errors with retry and shows the empty state[32m 232[2mms[22m[39m
+ [32m✓[39m src/test/notifications-dropdown.test.tsx[2m > [22mNotificationsDropdown[2m > [22mmarks one notification read and keeps the dropdown open[32m 241[2mms[22m[39m
+ [32m✓[39m src/test/notifications-dropdown.test.tsx[2m > [22mNotificationsDropdown[2m > [22mmarks all notifications read[32m 196[2mms[22m[39m
+ [32m✓[39m src/test/notifications-dropdown.test.tsx[2m > [22mNotificationsDropdown[2m > [22mnavigates to safe action URLs and does not navigate to unsafe URLs[33m 337[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mhydrates user from stored token via /auth/me[32m 106[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mclears token on 401 during session hydration[32m 14[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mregisters an unverified account without logging in or storing a token[32m 239[2mms[22m[39m
+ [32m✓[39m src/test/analytics-page.test.tsx[2m > [22mAnalyticsPage[2m > [22mrenders real overview KPIs, funnel, interview analytics, trends, and job table[33m 495[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mpropagates registration errors without creating a session[32m 108[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mclears token and user on logout and revokes the server session[32m 92[2mms[22m[39m
+ [32m✓[39m src/test/resume-upload-dialog.test.tsx[2m > [22mUploadResumesDialog[2m > [22mselects, sizes, removes files, requires a job, uploads, and shows duplicate results[33m 901[2mms[22m[39m
+ [32m✓[39m src/test/dashboard-page.test.tsx[2m > [22mDashboardPage[2m > [22mrenders personalized greeting, real org-wide KPIs, breakdown, recent jobs, recent candidates, and honest unavailable notes[33m 902[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mskips server logout when revokeServer is false[32m 84[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mupdates the stored and in-memory token after password change[32m 81[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mlogs out on cross-tab localStorage.clear() and removal events[32m 31[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mre-hydrates session on cross-tab token change[32m 34[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mignores stale 401 responses from an older superseded token[32m 15[2mms[22m[39m
+ [32m✓[39m src/test/dashboard-page.test.tsx[2m > [22mDashboardPage[2m > [22mhandles partial API failure without breaking healthy widgets or showing failures as zero[32m 227[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mprevents a slow stale hydrateSession 401 from wiping a newer login[32m 72[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mpreserves stored token when /auth/me fails with a network error[32m 15[2mms[22m[39m
+ [32m✓[39m src/lib/auth/auth-context.test.tsx[2m > [22mAuthProvider[2m > [22mrejects empty access_token responses on login[32m 71[2mms[22m[39m
+ [32m✓[39m src/test/resume-upload-dialog.test.tsx[2m > [22mUploadResumesDialog[2m > [22msupports drag and drop and validates file type, size, count, and empty files[33m 372[2mms[22m[39m
+ [32m✓[39m src/test/analytics-page.test.tsx[2m > [22mAnalyticsPage[2m > [22msupports date-range presets and trend granularity switching[33m 538[2mms[22m[39m
+ [32m✓[39m src/test/resume-upload-dialog.test.tsx[2m > [22mUploadResumesDialog[2m > [22mshows an API failure inside the dialog and keeps upload available[32m 189[2mms[22m[39m
+ [32m✓[39m src/test/analytics-page.test.tsx[2m > [22mAnalyticsPage[2m > [22mhandles partial widget failures independently with retry[32m 150[2mms[22m[39m
+ [32m✓[39m src/test/analytics-page.test.tsx[2m > [22mAnalyticsPage[2m > [22mshows honest empty states for zero data[32m 145[2mms[22m[39m
+ [32m✓[39m src/test/dashboard-page.test.tsx[2m > [22mDashboardPage[2m > [22mretries failed jobs widget successfully[33m 335[2mms[22m[39m
+ [32m✓[39m src/test/dashboard-page.test.tsx[2m > [22mDashboardPage[2m > [22mrenders clean empty states when organization has no jobs or candidates[32m 218[2mms[22m[39m
+ [32m✓[39m src/test/resume-upload-dialog.test.tsx[2m > [22mUploadResumesDialog[2m > [22mpolls batch progress until terminal and stops further requests[32m 139[2mms[22m[39m
+ [32m✓[39m src/test/resume-upload-dialog.test.tsx[2m > [22mUploadResumesDialog[2m > [22mpauses batch polling on failure and retries batch status manually[32m 138[2mms[22m[39m
+ [32m✓[39m src/test/resume-upload-dialog.test.tsx[2m > [22mUploadResumesDialog[2m > [22mshows a warning when no active jobs are available[32m 55[2mms[22m[39m
+ [32m✓[39m src/test/resume-profile.test.tsx[2m > [22mResumeProfileView[2m > [22mshows empty messages for required resume profile sections[32m 124[2mms[22m[39m
+ [32m✓[39m src/test/resume-profile.test.tsx[2m > [22mResumeProfileView[2m > [22momits optional sections when no optional profile data exists[32m 41[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22mrenders Button loading and disabled states accessibly[32m 175[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22msupports Input, Textarea, and Select error states[32m 21[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22mrenders Checkbox with label and description and toggles state[32m 109[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22mrenders Badge sizes and Card interactive variant[32m 15[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22mrenders Table primitives cleanly[32m 52[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22mrenders ErrorState with retry action[32m 76[2mms[22m[39m
+ [32m✓[39m src/test/design-system.test.tsx[2m > [22mDesign system UI components[2m > [22mshows Tooltip on focus/hover and dismisses with Escape[32m 103[2mms[22m[39m
+ [32m✓[39m src/components/auth/protected-route.test.tsx[2m > [22mProtectedRoute[2m > [22mredirects unauthenticated users to /login with next param[32m 90[2mms[22m[39m
+ [32m✓[39m src/components/auth/protected-route.test.tsx[2m > [22mProtectedRoute[2m > [22mrenders protected children when session is valid[32m 27[2mms[22m[39m
+ [32m✓[39m src/components/auth/protected-route.test.tsx[2m > [22mProtectedRoute[2m > [22mshows retry UI instead of redirecting on backend network outage[32m 35[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22mattaches stored Bearer token and omits empty query parameters[32m 18[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22momits Authorization header when token is explicitly null[32m 3[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22mparses FastAPI validation error arrays cleanly[32m 4[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22mnotifies unauthorized listeners with the failing token on 401[32m 4[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22mthrows a clear ApiError when NEXT_PUBLIC_API_BASE_URL is invalid[32m 2[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22mreturns undefined for 204 No Content responses[32m 1[2mms[22m[39m
+ [32m✓[39m src/lib/api/client.test.ts[2m > [22mapiRequest[2m > [22mwraps fetch failures in a network ApiError[32m 1[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22msafeRedirectPath[2m > [22mallows valid internal paths[32m 3[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22msafeRedirectPath[2m > [22mfalls back for unsafe or auth-loop targets[32m 1[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22mformatRelativeTime[2m > [22mformats recent timestamps relatively[32m 1[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22mformatRelativeTime[2m > [22mfalls back to an absolute date for old or future values[32m 38[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22mgetInitials[2m > [22mderives initials from emails and names[32m 1[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22mgetDisplayNameFromEmail[2m > [22mformats email local-part into readable name[32m 1[2mms[22m[39m
+ [32m✓[39m src/lib/utils.test.ts[2m > [22mutils[2m > [22mformatRoleLabel[2m > [22mmaps backend role literals to labels[32m 0[2mms[22m[39m
+ [32m✓[39m src/test/jobs-form.test.ts[2m > [22mjobs form validation and payload mapping[2m > [22mrequires title and description and validates lengths and enums[32m 5[2mms[22m[39m
+ [32m✓[39m src/test/jobs-form.test.ts[2m > [22mjobs form validation and payload mapping[2m > [22mvalidates experience as whole non-negative numbers with max >= min[32m 2[2mms[22m[39m
+ [32m✓[39m src/test/jobs-form.test.ts[2m > [22mjobs form validation and payload mapping[2m > [22mvalidates certification count, length, and normalized duplicates[32m 1[2mms[22m[39m
+ [32m✓[39m src/test/jobs-form.test.ts[2m > [22mjobs form validation and payload mapping[2m > [22mvalidates skill rows and cross-list duplicate names[32m 1[2mms[22m[39m
+ [32m✓[39m src/test/jobs-form.test.ts[2m > [22mjobs form validation and payload mapping[2m > [22mbuilds a trimmed JobCreate payload with nulls for empty optional fields[32m 3[2mms[22m[39m
+ [32m✓[39m src/test/jobs-form.test.ts[2m > [22mjobs form validation and payload mapping[2m > [22mmaps existing jobs to form values without dropping zero values and detects dirty state[32m 1[2mms[22m[39m
+ [32m✓[39m src/test/match-components.test.tsx[2m > [22mPhase 7 match helpers and components[2m > [22mnever conflates null/unavailable metrics with zero[32m 4[2mms[22m[39m
+ [32m✓[39m src/test/match-components.test.tsx[2m > [22mPhase 7 match helpers and components[2m > [22mrejects unsafe entity ids when building links[32m 1[2mms[22m[39m
+ [32m✓[39m src/test/match-components.test.tsx[2m > [22mPhase 7 match helpers and components[2m > [22mrenders MatchScoreIndicator cleanly for null and numeric scores[32m 77[2mms[22m[39m
+ [32m✓[39m src/test/match-components.test.tsx[2m > [22mPhase 7 match helpers and components[2m > [22mrenders ConfiguredWeightsCard and ScoreBreakdownPanel distinguishing raw score and contribution[32m 32[2mms[22m[39m
+ [32m✓[39m src/test/match-components.test.tsx[2m > [22mPhase 7 match helpers and components[2m > [22mrenders unavailable signal summaries without zeros[32m 5[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m33 passed[39m[22m[90m (35)[39m
+[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m250 passed[39m[22m[90m (258)[39m
+[2m   Start at [22m 18:08:17
+[2m   Duration [22m 44.22s[2m (transform 5.69s, setup 28.27s, collect 34.50s, tests 116.48s, environment 92.40s, prepare 10.77s)[22m
+

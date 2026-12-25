@@ -63,6 +63,7 @@ import type {
   TemplateRenderResponse,
   TemplateUpdate,
   TokenResponse,
+  UpdateProfileRequest,
   UploadBatchRead,
   UserCreate,
   UserRead,
@@ -151,6 +152,13 @@ export const authApi = {
 
   account(signal?: AbortSignal): Promise<AccountRead> {
     return apiRequest<AccountRead>("/auth/account", { signal });
+  },
+
+  updateProfile(payload: UpdateProfileRequest): Promise<UserRead> {
+    return apiRequest<UserRead>("/auth/profile", {
+      method: "PATCH",
+      body: payload,
+    });
   },
 
   sessions(signal?: AbortSignal): Promise<UserSessionRead[]> {

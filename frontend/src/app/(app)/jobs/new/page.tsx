@@ -143,7 +143,7 @@ function NewJobContent() {
         items={[{ label: "Jobs", href: "/jobs" }, { label: "New job" }]}
       />
       <PageHeader
-        eyebrow="Requisitions"
+        eyebrow="Jobs"
         title="Create job"
         description="Define the role, requirements, and skills used to match candidates."
       />

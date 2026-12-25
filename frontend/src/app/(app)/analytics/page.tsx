@@ -278,7 +278,7 @@ export default function AnalyticsPage() {
       <PageHeader
         eyebrow="Insights & Tools"
         title="Recruitment Analytics"
-        description="Real SQL-aggregated metrics across jobs, candidates, workflow history, interviews, and hiring feedback."
+        description="Track hiring activity across jobs, candidates, interviews, and recruiter feedback."
         actions={
           <Button
             variant="outline"
@@ -357,7 +357,7 @@ export default function AnalyticsPage() {
             </div>
           ) : (
             <p className="text-xs text-text-muted">
-              Soft-archived jobs are excluded from analytics totals.
+              Archived jobs are excluded from analytics totals.
             </p>
           )}
         </CardContent>

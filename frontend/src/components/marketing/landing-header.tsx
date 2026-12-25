@@ -2,24 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  LayoutDashboard,
-  Menu,
-  X,
-} from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
 import { BrandLogo, buttonVariants } from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
-
-const NAV_LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#product", label: "Product" },
-  { href: "#security", label: "Security" },
-];
-
-const NAV_LINK_CLASSES =
-  "rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium text-text-secondary transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]";
 
 export function LandingHeader() {
   const { status } = useAuth();
@@ -63,9 +49,9 @@ export function LandingHeader() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-border-subtle/80 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80"
+      className="sticky top-0 z-40 border-b border-border-subtle/75 bg-surface/85 backdrop-blur-md supports-[backdrop-filter]:bg-surface/75"
     >
-      <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           aria-label="HireLens home"
@@ -74,40 +60,29 @@ export function LandingHeader() {
           <BrandLogo />
         </Link>
 
-        <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-1 lg:flex"
-        >
-          {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href} className={NAV_LINK_CLASSES}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 sm:flex">
           {isAuthenticated ? (
             <Link
               href="/dashboard"
-              className={buttonVariants({ variant: "primary", size: "md" })}
+              className={buttonVariants({ variant: "primary", size: "sm" })}
             >
-              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
               Open dashboard
             </Link>
           ) : (
             <>
               <Link
                 href="/login"
-                className={buttonVariants({ variant: "ghost", size: "md" })}
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
               >
                 Sign in
               </Link>
               <Link
                 href="/register"
-                className={buttonVariants({ variant: "primary", size: "md" })}
+                className={buttonVariants({ variant: "primary", size: "sm" })}
               >
-                Get started
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Get Started
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </>
           )}
@@ -120,34 +95,27 @@ export function LandingHeader() {
           aria-controls="landing-mobile-menu"
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] transition-colors duration-[var(--hl-duration-fast)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)] lg:hidden"
+          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-border-subtle bg-surface text-text-body shadow-[var(--shadow-xs)] transition-colors duration-[var(--hl-duration-fast)] hover:border-border-strong hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)] sm:hidden"
         >
           {mobileOpen ? (
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <Menu className="h-5 w-5" aria-hidden="true" />
+            <Menu className="h-4 w-4" aria-hidden="true" />
           )}
         </button>
 
         {mobileOpen ? (
-          <div
+          <motion.div
             id="landing-mobile-menu"
-            className="absolute inset-x-0 top-full border-b border-border-subtle bg-surface px-4 pb-5 pt-2 shadow-[var(--shadow-popover)] sm:px-6 lg:hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-x-0 top-full border-b border-border-subtle bg-surface px-4 pb-5 pt-4 shadow-[var(--shadow-dialog)] sm:hidden"
           >
-            <nav aria-label="Mobile navigation" className="flex flex-col">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={closeMobileMenu}
-                  className="flex min-h-11 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium text-text-body transition-colors duration-[var(--hl-duration-fast)] hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)]"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-
-            <div className="mt-3 flex flex-col gap-2 border-t border-border-subtle pt-4">
+            <nav
+              aria-label="Mobile navigation"
+              className="flex flex-col gap-2"
+            >
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
@@ -183,13 +151,13 @@ export function LandingHeader() {
                       className: "w-full",
                     })}
                   >
-                    Get started
+                    Get Started
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </>
               )}
-            </div>
-          </div>
+            </nav>
+          </motion.div>
         ) : null}
       </div>
     </header>

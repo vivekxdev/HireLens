@@ -17,7 +17,7 @@ import {
 const quickActions = [
   {
     title: "Create Job",
-    description: "Publish a new requisition with weighted skills",
+    description: "Create a new job with weighted skills",
     href: "/jobs/new",
     icon: Plus,
   },

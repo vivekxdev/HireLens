@@ -34,6 +34,7 @@ from app.schemas.auth import (
     ResendVerificationRequest,
     ResetPasswordRequest,
     TokenResponse,
+    UpdateProfileRequest,
     UserSessionRead,
     VerifyEmailRequest,
 )
@@ -54,8 +55,10 @@ from app.services.auth_rate_limit_service import (
     enforce_rate_limits,
     utcnow,
 )
+from app.services.disposable_email import is_disposable_email
 from app.services.email_service import (
     EmailDeliveryError,
+    is_email_delivery_configured,
     send_password_reset_email,
     send_verification_email,
 )
@@ -93,11 +96,29 @@ def _invalid_credentials() -> HTTPException:
     status_code=status.HTTP_201_CREATED,
 )
 def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
+    settings = get_settings()
+    if settings.disposable_email_check_enabled and is_disposable_email(
+        str(payload.email),
+        extra_domains=settings.extra_disposable_email_domains,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                "Disposable or temporary email addresses are not allowed. "
+                "Please use a permanent work or personal email address."
+            ),
+        )
+
     existing_user_id = db.scalar(select(User.id).where(User.email == payload.email))
     if existing_user_id is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email already registered",
+        )
+
+    if not is_email_delivery_configured(settings):
+        raise EmailDeliveryError(
+            "Email delivery is not configured. Configure RESEND_API_KEY and EMAIL_FROM_EMAIL (or SMTP settings)."
         )
 
     enforce_rate_limits(
@@ -112,6 +133,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
     user = User(
         org_id=organization.id,
         email=payload.email,
+        first_name=payload.first_name,
         password_hash=hash_password(payload.password),
         role="admin",
     )
@@ -126,11 +148,16 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
             detail="Email already registered",
         ) from exc
 
-    send_verification_email(
-        to_email=user.email,
-        code=code,
-        expires_minutes=OTP_EXPIRE_MINUTES,
-    )
+    try:
+        send_verification_email(
+            to_email=user.email,
+            code=code,
+            expires_minutes=OTP_EXPIRE_MINUTES,
+        )
+    except EmailDeliveryError:
+        db.rollback()
+        raise
+
     db.commit()
     db.refresh(user)
     return user
@@ -386,6 +413,7 @@ def get_account(
     return AccountRead(
         id=current_user.id,
         email=current_user.email,
+        first_name=current_user.first_name,
         role=current_user.role,
         org_id=current_user.org_id,
         organization=OrganizationSummary(
@@ -602,6 +630,32 @@ def change_password(
         message="Password changed successfully.",
         access_token=access_token,
     )
+
+
+@router.patch("/profile", response_model=UserRead)
+def update_profile(
+    payload: UpdateProfileRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    user = db.scalar(
+        select(User)
+        .where(
+            User.id == current_user.id,
+            User.org_id == current_user.org_id,
+        )
+        .with_for_update()
+    )
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    user.first_name = payload.first_name
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.get("/me", response_model=UserRead)

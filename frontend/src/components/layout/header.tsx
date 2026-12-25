@@ -19,8 +19,6 @@ import {
   Users,
 } from "lucide-react";
 import {
-  Avatar,
-  Badge,
   Breadcrumbs,
   Button,
   Dialog,
@@ -33,8 +31,8 @@ import { useAuth } from "@/lib/auth/auth-context";
 import type { UserRead } from "@/lib/types/api";
 import {
   formatDate,
-  formatRoleLabel,
-  getDisplayNameFromEmail,
+  getFirstName,
+  getFirstNameInitial,
 } from "@/lib/utils";
 
 interface HeaderProps {
@@ -61,7 +59,9 @@ export function Header({
   const menuRef = React.useRef<HTMLDivElement>(null);
 
   const breadcrumbs = buildShellBreadcrumbs(pathname, searchParams);
-  const displayName = getDisplayNameFromEmail(user.email);
+  const firstName = getFirstName(user);
+  const profileLabel = firstName ?? "Account";
+  const profileInitial = getFirstNameInitial(firstName);
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -171,15 +171,15 @@ export function Header({
             aria-label="Account menu"
             className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-transparent px-1.5 py-1 text-left transition-colors duration-[var(--hl-duration-fast)] hover:border-border-subtle hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--hl-ring-brand)] sm:px-2"
           >
-            <Avatar value={user.email} size="sm" />
-            <div className="hidden min-w-0 md:block">
-              <p className="max-w-[140px] truncate text-sm font-medium leading-tight text-text-primary">
-                {displayName}
-              </p>
-              <p className="max-w-[140px] truncate text-[11px] text-text-secondary">
-                {formatRoleLabel(user.role)}
-              </p>
-            </div>
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-700 ring-1 ring-inset ring-brand-200"
+            >
+              {profileInitial}
+            </span>
+            <span className="hidden max-w-[140px] truncate text-sm font-medium leading-tight text-text-primary md:inline">
+              {profileLabel}
+            </span>
             <ChevronDown
               className="hidden h-3.5 w-3.5 text-text-muted md:block"
               aria-hidden="true"
@@ -193,17 +193,9 @@ export function Header({
               className="absolute right-0 mt-2 w-72 origin-top-right rounded-[var(--radius-dialog)] border border-border-subtle bg-surface p-1.5 shadow-[var(--shadow-popover)]"
             >
               <div className="border-b border-border-subtle/80 px-3 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-sm font-semibold text-text-primary">
-                    {displayName}
-                  </p>
-                  <Badge
-                    size="sm"
-                    variant={user.role === "admin" ? "brand" : "neutral"}
-                  >
-                    {formatRoleLabel(user.role)}
-                  </Badge>
-                </div>
+                <p className="truncate text-sm font-semibold text-text-primary">
+                  {profileLabel}
+                </p>
                 <p className="mt-0.5 truncate text-xs text-text-secondary">
                   {user.email}
                 </p>
@@ -264,7 +256,7 @@ export function Header({
         onClose={() => setSearchOpen(false)}
         size="sm"
         title="Search HireLens"
-        description="Jump directly to real job or candidate search results."
+        description="Search across your organization's jobs and candidates."
       >
         <form
           onSubmit={(event) => {

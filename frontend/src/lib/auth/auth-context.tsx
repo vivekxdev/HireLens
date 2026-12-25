@@ -185,8 +185,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = React.useCallback(
     async (payload: RegisterRequest): Promise<UserRead> => {
+      const trimmedFirstName = payload.first_name?.trim();
       const normalized: RegisterRequest = {
         email: payload.email.trim().toLowerCase(),
+        ...(trimmedFirstName ? { first_name: trimmedFirstName } : {}),
         password: payload.password,
         organization_name: payload.organization_name.trim(),
       };

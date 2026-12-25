@@ -63,7 +63,7 @@ export default function ShortlistsPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Shortlists"
-        description="Shortlists are managed per active job in the backend API. Choose a job below to view its shortlisted candidates."
+        description="Shortlists are organized by job. Select a role below to review its shortlisted candidates."
         actions={
           <Button
             variant="outline"
@@ -100,8 +100,8 @@ export default function ShortlistsPage() {
       ) : !data || data.items.length === 0 ? (
         <EmptyState
           icon={<BookmarkCheck className="h-5 w-5" aria-hidden="true" />}
-          title="No active jobs yet"
-          description="Create a job requisition and upload resumes before shortlisting candidates."
+          title="No jobs yet"
+          description="Create a job role and upload resumes to start building shortlists."
           action={
             <Link href="/jobs/new" className={buttonVariants({ size: "sm" })}>
               Create Job

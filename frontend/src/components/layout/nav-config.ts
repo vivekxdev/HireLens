@@ -61,7 +61,7 @@ export const NAV_ITEMS: NavItem[] = [
     matchPath: "/jobs",
     matchQuery: { status: "open" },
     icon: Briefcase,
-    description: "Open requisitions accepting candidate resumes",
+    description: "Open jobs accepting candidate resumes",
     group: "workspace",
   },
   {
@@ -71,7 +71,7 @@ export const NAV_ITEMS: NavItem[] = [
     matchPath: "/jobs",
     matchQuery: { status: "closed" },
     icon: Archive,
-    description: "Closed non-archived requisitions",
+    description: "Closed jobs no longer accepting resumes",
     group: "workspace",
   },
   {

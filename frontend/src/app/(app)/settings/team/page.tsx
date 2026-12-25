@@ -27,6 +27,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function TeamSettingsPage() {
   const { user } = useAuth();
+  const [firstName, setFirstName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [role, setRole] = React.useState<UserRole>("recruiter");
@@ -38,14 +39,14 @@ export default function TeamSettingsPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Administration"
-          title="Team Settings"
-          description="Organization user provisioning requires admin access."
+          eyebrow="Organization"
+          title="Team Management"
+          description="Only organization admins can add new team members."
         />
         <EmptyState
           icon={<ShieldAlert className="h-5 w-5" aria-hidden="true" />}
-          title="Admin permissions required"
-          description="Only organization administrators can add new recruiter or admin accounts."
+          title="Admin access required"
+          description="Ask an organization admin to add new recruiter or admin accounts."
         />
       </div>
     );
@@ -56,6 +57,7 @@ export default function TeamSettingsPage() {
     setError(null);
     setCreatedUser(null);
 
+    const trimmedFirstName = firstName.trim();
     const trimmedEmail = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
       setError("Enter a valid email address.");
@@ -69,16 +71,18 @@ export default function TeamSettingsPage() {
     setIsSubmitting(true);
     try {
       const created = await usersApi.create({
+        ...(trimmedFirstName ? { first_name: trimmedFirstName } : {}),
         email: trimmedEmail,
         password,
         role,
       });
       setCreatedUser(created);
+      setFirstName("");
       setEmail("");
       setPassword("");
       setRole("recruiter");
     } catch (err) {
-      setError(getReadableErrorMessage(err, "Unable to create team member."));
+      setError(getReadableErrorMessage(err, "Unable to add team member."));
     } finally {
       setIsSubmitting(false);
     }
@@ -87,23 +91,24 @@ export default function TeamSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Administration"
-        title="Team Settings"
-        description="Provision new recruiter or admin accounts inside your organization."
+        eyebrow="Organization"
+        title="Team Management"
+        description="Add recruiters or admins to collaborate inside your organization."
       />
 
       <Card className="max-w-xl">
         <CardHeader>
           <CardTitle>Add team member</CardTitle>
           <CardDescription>
-            New accounts are automatically scoped to your organization.
+            New members can sign in right away with the credentials you set.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {createdUser ? (
-            <Alert variant="success" title="Team member created">
+            <Alert variant="success" title="Team member added">
               <p>
-                <strong>{createdUser.email}</strong> added as{" "}
+                <strong>{createdUser.first_name || createdUser.email}</strong>{" "}
+                ({createdUser.email}) added as{" "}
                 <Badge variant="brand" className="ml-1">
                   {formatRoleLabel(createdUser.role)}
                 </Badge>
@@ -121,9 +126,24 @@ export default function TeamSettingsPage() {
           ) : null}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <FormField label="First name" htmlFor="team-first-name">
+              <Input
+                id="team-first-name"
+                name="first_name"
+                type="text"
+                autoComplete="given-name"
+                placeholder="Priya"
+                maxLength={100}
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                disabled={isSubmitting}
+              />
+            </FormField>
+
             <FormField label="Work email" htmlFor="team-email" required>
               <Input
                 id="team-email"
+                name="email"
                 type="email"
                 autoComplete="email"
                 placeholder="recruiter@company.com"
@@ -141,6 +161,7 @@ export default function TeamSettingsPage() {
             >
               <Input
                 id="team-password"
+                name="password"
                 type="password"
                 autoComplete="new-password"
                 placeholder="Create a temporary password"
@@ -153,6 +174,7 @@ export default function TeamSettingsPage() {
             <FormField label="Role" htmlFor="team-role" required>
               <Select
                 id="team-role"
+                name="role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 disabled={isSubmitting}
@@ -167,7 +189,7 @@ export default function TeamSettingsPage() {
               isLoading={isSubmitting}
               leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
             >
-              {isSubmitting ? "Creating account..." : "Add team member"}
+              {isSubmitting ? "Adding member..." : "Add team member"}
             </Button>
           </form>
         </CardContent>

@@ -288,7 +288,7 @@ describe("JobsPage", () => {
 
     await screen.findByText("Senior Backend Engineer");
     expect(
-      screen.getByText(/Soft-archived jobs are excluded by the API/i)
+      screen.getByText(/Archived jobs are hidden from this list/i)
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Active Jobs" }));

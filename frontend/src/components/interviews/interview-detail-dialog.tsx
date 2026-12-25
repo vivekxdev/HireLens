@@ -372,7 +372,7 @@ export function InterviewDetailDialog({
                 <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <div className="min-w-0">
                   <dt className="text-xs font-medium text-text-secondary">
-                    Job requisition
+                    Job
                   </dt>
                   <dd>
                     <Link

@@ -223,7 +223,7 @@ function JobsPageContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Requisitions"
+        eyebrow="Jobs"
         title={
           query.status === "open"
             ? "Active Jobs"
@@ -233,7 +233,7 @@ function JobsPageContent() {
         }
         description={
           query.status === "closed"
-            ? "Closed non-archived job postings. Soft-archived jobs are excluded by the backend API."
+            ? "Closed job postings no longer accepting new candidates. Archived jobs are hidden."
             : "Manage job postings, requirements, and hiring status across your organization."
         }
         actions={
@@ -303,7 +303,7 @@ function JobsPageContent() {
           })}
         </div>
         <p className="text-xs text-text-muted">
-          Soft-archived jobs are excluded by the API and do not appear here.
+          Archived jobs are hidden from this list.
         </p>
       </div>
 

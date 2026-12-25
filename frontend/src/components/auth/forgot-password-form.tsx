@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRight, KeyRound } from "lucide-react";
 import { Alert, Button, FormField, Input } from "@/components/ui";
 import { getReadableErrorMessage } from "@/lib/api/errors";
 import { authApi } from "@/lib/api/services";
@@ -88,26 +89,36 @@ export function ForgotPasswordForm() {
   if (submittedEmail) resetParams.set("email", submittedEmail);
   if (preserveNext) resetParams.set("next", nextPath);
   const resetQuery = resetParams.toString();
-  const resetHref = resetQuery ? `/reset-password?${resetQuery}` : "/reset-password";
+  const resetHref = resetQuery
+    ? `/reset-password?${resetQuery}`
+    : "/reset-password";
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
-          Account recovery
-        </p>
-        <h1 className="text-2xl font-bold tracking-[-0.025em] text-text-primary sm:text-3xl">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-6"
+    >
+      <div className="flex flex-col items-center space-y-2 text-center">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-brand-100 bg-brand-50 text-brand-600">
+          <KeyRound className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h1 className="pt-1 text-[22px] font-semibold tracking-[-0.025em] text-text-primary">
           Reset your password
         </h1>
         <p className="text-sm leading-relaxed text-text-secondary">
-          Enter your work email and we will send a 6-digit code to reset your
-          HireLens password.
+          Enter your work email and we&apos;ll send a 6-digit recovery code.
         </p>
       </div>
 
-      <div className="rounded-[var(--radius-dialog)] border border-border-subtle bg-surface p-6 shadow-[var(--shadow-card)] sm:p-7">
-        <div className="space-y-4">
-          {submitSuccess ? (
+      <div className="space-y-4">
+        {submitSuccess ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="success" title="Check your email">
               <p>{submitSuccess}</p>
               <Link
@@ -118,59 +129,65 @@ export function ForgotPasswordForm() {
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {submitError ? (
+        {submitError ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="danger" onDismiss={() => setSubmitError(null)}>
               {submitError}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <FormField
-              label="Work email"
-              htmlFor="forgot-email"
-              required
-              hint="For your security, we only send a code if the address belongs to a verified HireLens account."
-              error={fieldError}
-            >
-              <Input
-                ref={emailRef}
-                id="forgot-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (fieldError) setFieldError(null);
-                  if (submitError) setSubmitError(null);
-                  if (submitSuccess) setSubmitSuccess(null);
-                  if (submittedEmail) setSubmittedEmail(null);
-                }}
-                hasError={Boolean(fieldError)}
-                aria-describedby={
-                  fieldError ? "forgot-email-error" : "forgot-email-hint"
-                }
-                disabled={isSubmitting}
-              />
-            </FormField>
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormField
+            label="Work email"
+            htmlFor="forgot-email"
+            required
+            hint="For your security, we only send a code if the address belongs to a verified HireLens account."
+            error={fieldError}
+          >
+            <Input
+              ref={emailRef}
+              id="forgot-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (fieldError) setFieldError(null);
+                if (submitError) setSubmitError(null);
+                if (submitSuccess) setSubmitSuccess(null);
+                if (submittedEmail) setSubmittedEmail(null);
+              }}
+              hasError={Boolean(fieldError)}
+              aria-describedby={
+                fieldError ? "forgot-email-error" : "forgot-email-hint"
+              }
+              disabled={isSubmitting}
+            />
+          </FormField>
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              isLoading={isSubmitting}
-              rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            >
-              {isSubmitting ? "Sending reset code..." : "Send reset code"}
-            </Button>
-          </form>
-        </div>
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            isLoading={isSubmitting}
+            rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          >
+            {isSubmitting ? "Sending reset code..." : "Send reset code"}
+          </Button>
+        </form>
       </div>
 
-      <p className="text-center text-sm text-text-secondary">
+      <div className="border-t border-border-subtle pt-5 text-center text-[13px] text-text-secondary">
         Remembered your password?{" "}
         <Link
           href={signInHref}
@@ -178,7 +195,7 @@ export function ForgotPasswordForm() {
         >
           Back to sign in
         </Link>
-      </p>
-    </div>
+      </div>
+    </motion.div>
   );
 }

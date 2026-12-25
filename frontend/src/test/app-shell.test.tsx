@@ -32,6 +32,7 @@ const mockAdminUser: UserRead = {
   id: "user-admin-1",
   org_id: "org-1234-5678",
   email: "admin@acme.example.com",
+  first_name: "Maya",
   role: "admin",
   created_at: "2026-12-01T10:00:00Z",
 };
@@ -40,6 +41,7 @@ const mockRecruiterUser: UserRead = {
   ...mockAdminUser,
   id: "user-rec-1",
   email: "recruiter@acme.example.com",
+  first_name: "Priya",
   role: "recruiter",
 };
 
@@ -231,9 +233,13 @@ describe("AppShell, Sidebar, and Header", () => {
     await user.click(within(searchDialog).getByRole("button", { name: "Search jobs" }));
     expect(pushMock).toHaveBeenCalledWith("/jobs?search=Python");
 
-    // Profile menu logout
+    // Profile menu shows name, email, and member-since date (no Admin label)
     await user.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = screen.getByRole("menu", { name: "Account menu" });
+    expect(within(menu).getByText("Maya")).toBeInTheDocument();
+    expect(within(menu).getByText(mockAdminUser.email)).toBeInTheDocument();
+    expect(within(menu).getByText(/Member since/i)).toBeInTheDocument();
+    expect(within(menu).queryByText("Admin")).not.toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "My Profile" })).toHaveAttribute("href", "/profile");
     expect(within(menu).getByRole("menuitem", { name: "Account Settings" })).toHaveAttribute("href", "/settings/account");
     await user.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
@@ -242,6 +248,9 @@ describe("AppShell, Sidebar, and Header", () => {
 
     // Sidebar logout button
     const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    expect(nav.className).toContain("overflow-y-auto");
+    expect(nav.className).toContain("overscroll-contain");
+    expect(nav.className).toContain("min-h-0");
     await user.click(within(nav).getByRole("button", { name: /Sign Out/i }));
     expect(logoutMock).toHaveBeenCalledTimes(2);
   });
@@ -329,5 +338,39 @@ describe("AppShell, Sidebar, and Header", () => {
       await screen.findByText("Organization unavailable")
     ).toBeInTheDocument();
     expect(screen.queryByText(mockAdminUser.org_id)).not.toBeInTheDocument();
+  });
+
+  it("shows user first name and uppercase avatar initial in sidebar footer without Admin label", () => {
+    const { unmount } = render(
+      <AppShell>
+        <div>Content</div>
+      </AppShell>
+    );
+    const sidebar = document.querySelector("aside");
+    expect(sidebar).not.toBeNull();
+    expect(within(sidebar as HTMLElement).getByText("Maya")).toBeInTheDocument();
+    expect(within(sidebar as HTMLElement).getByText("M")).toBeInTheDocument();
+    expect(within(sidebar as HTMLElement).queryByText("Admin")).not.toBeInTheDocument();
+    expect(within(sidebar as HTMLElement).queryByText(mockAdminUser.email)).not.toBeInTheDocument();
+
+    const header = document.querySelector("header");
+    expect(header).not.toBeNull();
+    expect(within(header as HTMLElement).getByText("Maya")).toBeInTheDocument();
+    expect(within(header as HTMLElement).getByText("M")).toBeInTheDocument();
+    expect(within(header as HTMLElement).queryByText("Admin")).not.toBeInTheDocument();
+    expect(within(header as HTMLElement).queryByText(mockAdminUser.email)).not.toBeInTheDocument();
+    unmount();
+
+    activeUser = { ...mockAdminUser, first_name: null };
+    render(
+      <AppShell>
+        <div>No name</div>
+      </AppShell>
+    );
+    const fallbackSidebar = document.querySelector("aside");
+    expect(within(fallbackSidebar as HTMLElement).getByTitle("Account")).toBeInTheDocument();
+    expect(within(fallbackSidebar as HTMLElement).getByText("U")).toBeInTheDocument();
+    expect(within(fallbackSidebar as HTMLElement).queryByText("Admin")).not.toBeInTheDocument();
+    expect(within(fallbackSidebar as HTMLElement).queryByText(/undefined|null/i)).not.toBeInTheDocument();
   });
 });

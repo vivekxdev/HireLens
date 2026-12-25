@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
-import { Alert, Button, FormField, Input } from "@/components/ui";
+import { Alert, Button, FormField, Input, Label } from "@/components/ui";
 import { PasswordInput } from "@/components/auth/password-input";
 import { ApiError, getReadableErrorMessage } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -15,12 +16,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const {
-    login,
-    status,
-    sessionError,
-    clearSessionError,
-  } = useAuth();
+  const { login, status, sessionError, clearSessionError } = useAuth();
 
   const rawNext = searchParams.get("next");
   const nextPath = safeRedirectPath(rawNext);
@@ -119,46 +115,76 @@ export function LoginForm() {
     : null;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
-          Welcome back
-        </p>
-        <h1 className="text-2xl font-bold tracking-[-0.025em] text-text-primary sm:text-3xl">
-          Sign in to your workspace
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-6"
+    >
+      <div className="space-y-1.5 text-center">
+        <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-text-primary">
+          Sign in to HireLens
         </h1>
-        <p className="text-sm leading-relaxed text-text-secondary">
-          Enter your work email and password to access HireLens.
+        <p className="text-sm text-text-secondary">
+          Enter your work email and password to continue.
         </p>
       </div>
 
-      <div className="rounded-[var(--radius-dialog)] border border-border-subtle bg-surface p-6 shadow-[var(--shadow-card)] sm:p-7">
-        <div className="space-y-4">
-          {justRegistered ? (
+      <div className="space-y-4">
+        {justRegistered ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="success" title="Account created">
               Your organization account is ready. Sign in below to continue.
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {justVerified ? (
+        {justVerified ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="success" title="Email verified">
               Your email address is verified. Sign in below to continue.
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {justReset ? (
+        {justReset ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="success" title="Password updated">
               Your password has been reset. Sign in with your new password.
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {!submitError && sessionError ? (
+        {!submitError && sessionError ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="warning" onDismiss={clearSessionError}>
               {sessionError}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {submitError ? (
+        {submitError ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert
               variant="danger"
               onDismiss={() => {
@@ -177,95 +203,99 @@ export function LoginForm() {
                 </Link>
               ) : null}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <FormField
-              label="Work email"
-              htmlFor="login-email"
-              required
-              error={fieldErrors.email}
-            >
-              <Input
-                ref={emailRef}
-                id="login-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (fieldErrors.email) {
-                    setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                  }
-                  if (submitError) setSubmitError(null);
-                  if (verificationEmail) setVerificationEmail(null);
-                }}
-                hasError={Boolean(fieldErrors.email)}
-                aria-describedby={
-                  fieldErrors.email ? "login-email-error" : undefined
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormField
+            label="Work email"
+            htmlFor="login-email"
+            required
+            error={fieldErrors.email}
+          >
+            <Input
+              ref={emailRef}
+              id="login-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
                 }
-                disabled={isSubmitting}
-              />
-            </FormField>
+                if (submitError) setSubmitError(null);
+                if (verificationEmail) setVerificationEmail(null);
+              }}
+              hasError={Boolean(fieldErrors.email)}
+              aria-describedby={
+                fieldErrors.email ? "login-email-error" : undefined
+              }
+              disabled={isSubmitting}
+            />
+          </FormField>
 
-            <div className="space-y-1.5">
-              <FormField
-                label="Password"
-                htmlFor="login-password"
-                required
-                error={fieldErrors.password}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="login-password" required>
+                Password
+              </Label>
+              <Link
+                href={forgotPasswordHref}
+                className="rounded-sm text-xs font-medium text-brand-600 transition-colors duration-[var(--hl-duration-fast)] hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hl-ring-brand)]"
               >
-                <PasswordInput
-                  ref={passwordRef}
-                  id="login-password"
-                  name="password"
-                  autoComplete="current-password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (fieldErrors.password) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        password: undefined,
-                      }));
-                    }
-                    if (submitError) setSubmitError(null);
-                  }}
-                  hasError={Boolean(fieldErrors.password)}
-                  aria-describedby={
-                    fieldErrors.password ? "login-password-error" : undefined
-                  }
-                  disabled={isSubmitting}
-                />
-              </FormField>
-
-              <div className="flex justify-end">
-                <Link
-                  href={forgotPasswordHref}
-                  className="rounded-sm text-xs font-semibold text-brand-600 transition-colors duration-[var(--hl-duration-fast)] hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hl-ring-brand)]"
-                >
-                  Forgot password?
-                </Link>
-              </div>
+                Forgot password?
+              </Link>
             </div>
+            <PasswordInput
+              ref={passwordRef}
+              id="login-password"
+              name="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    password: undefined,
+                  }));
+                }
+                if (submitError) setSubmitError(null);
+              }}
+              hasError={Boolean(fieldErrors.password)}
+              aria-describedby={
+                fieldErrors.password ? "login-password-error" : undefined
+              }
+              disabled={isSubmitting}
+            />
+            {fieldErrors.password ? (
+              <p
+                id="login-password-error"
+                role="alert"
+                className="text-xs font-medium text-danger-600"
+              >
+                {fieldErrors.password}
+              </p>
+            ) : null}
+          </div>
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              isLoading={isSubmitting}
-              rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            >
-              {isSubmitting ? "Signing in..." : "Sign in"}
-            </Button>
-          </form>
-        </div>
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            isLoading={isSubmitting}
+            rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          >
+            {isSubmitting ? "Signing in..." : "Sign in"}
+          </Button>
+        </form>
       </div>
 
-      <p className="text-center text-sm text-text-secondary">
+      <div className="border-t border-border-subtle pt-5 text-center text-[13px] text-text-secondary">
         New to HireLens?{" "}
         <Link
           href={registerHref}
@@ -273,7 +303,7 @@ export function LoginForm() {
         >
           Create an organization account
         </Link>
-      </p>
-    </div>
+      </div>
+    </motion.div>
   );
 }

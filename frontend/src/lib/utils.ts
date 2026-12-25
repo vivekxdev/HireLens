@@ -70,6 +70,23 @@ export function formatRoleLabel(role: UserRole): string {
   return role === "admin" ? "Admin" : "Recruiter";
 }
 
+export function getFirstName(
+  user: { first_name?: string | null } | null | undefined
+): string | null {
+  const raw = user?.first_name?.trim();
+  if (!raw) return null;
+  const firstToken = raw.split(/\s+/)[0]?.trim();
+  return firstToken || null;
+}
+
+export function getFirstNameInitial(
+  firstName: string | null | undefined
+): string {
+  const trimmed = firstName?.trim();
+  if (!trimmed) return "U";
+  return trimmed.charAt(0).toUpperCase();
+}
+
 export function getDisplayNameFromEmail(email: string): string {
   const local = email.split("@")[0] ?? email;
   return local

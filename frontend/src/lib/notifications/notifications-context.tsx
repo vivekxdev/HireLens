@@ -19,6 +19,7 @@ const NotificationsContext =
   React.createContext<NotificationsContextValue>(DEFAULT_VALUE);
 
 const REFRESH_INTERVAL_MS = 60_000;
+const FOCUS_THROTTLE_MS = 15_000;
 
 export function NotificationsProvider({
   enabled = true,
@@ -28,10 +29,12 @@ export function NotificationsProvider({
   children: React.ReactNode;
 }) {
   const [unreadCount, setUnreadCount] = React.useState(0);
+  const lastFetchedAtRef = React.useRef<number>(0);
 
   const refreshUnreadCount = React.useCallback(async () => {
     if (!enabled) return;
     if (typeof notificationsApi?.unreadCount !== "function") return;
+    lastFetchedAtRef.current = Date.now();
     try {
       const res = await notificationsApi.unreadCount();
       if (res && typeof res.unread_count === "number") {
@@ -45,11 +48,13 @@ export function NotificationsProvider({
   React.useEffect(() => {
     if (!enabled) {
       setUnreadCount(0);
+      lastFetchedAtRef.current = 0;
       return;
     }
     if (typeof notificationsApi?.unreadCount !== "function") return;
 
     const controller = new AbortController();
+    lastFetchedAtRef.current = Date.now();
     notificationsApi
       .unreadCount(controller.signal)
       .then((res) => {
@@ -68,6 +73,8 @@ export function NotificationsProvider({
     }, REFRESH_INTERVAL_MS);
 
     function handleFocus() {
+      // Prevent redundant unread-count requests on rapid Alt-Tab / focus switches.
+      if (Date.now() - lastFetchedAtRef.current < FOCUS_THROTTLE_MS) return;
       void refreshUnreadCount();
     }
     window.addEventListener("focus", handleFocus);

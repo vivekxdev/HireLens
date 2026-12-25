@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Alert, Button, FormField, Input } from "@/components/ui";
 import { PasswordInput } from "@/components/auth/password-input";
 import { getReadableErrorMessage } from "@/lib/api/errors";
 import { authApi } from "@/lib/api/services";
-import { safeRedirectPath } from "@/lib/utils";
+import { cn, safeRedirectPath } from "@/lib/utils";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
@@ -40,6 +41,7 @@ export function ResetPasswordForm() {
 
   const [email, setEmail] = React.useState(prefilledEmail);
   const [code, setCode] = React.useState("");
+  const [codeFocused, setCodeFocused] = React.useState(false);
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [fieldErrors, setFieldErrors] =
@@ -146,75 +148,123 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">
-          Account recovery
-        </p>
-        <h1 className="text-2xl font-bold tracking-[-0.025em] text-text-primary sm:text-3xl">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-6"
+    >
+      <div className="flex flex-col items-center space-y-2 text-center">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-brand-100 bg-brand-50 text-brand-600">
+          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h1 className="pt-1 text-[22px] font-semibold tracking-[-0.025em] text-text-primary">
           Set a new password
         </h1>
         <p className="text-sm leading-relaxed text-text-secondary">
-          Enter the 6-digit code from your email, then choose a new password
-          for your HireLens account.
+          Enter your 6-digit recovery code and choose a new password.
         </p>
       </div>
 
-      <div className="rounded-[var(--radius-dialog)] border border-border-subtle bg-surface p-6 shadow-[var(--shadow-card)] sm:p-7">
-        <div className="space-y-4">
-          {isComplete && submitSuccess ? (
+      <div className="space-y-4">
+        {isComplete && submitSuccess ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="success" title="Password reset">
               {submitSuccess}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          {submitError ? (
+        {submitError ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+          >
             <Alert variant="danger" onDismiss={() => setSubmitError(null)}>
               {submitError}
             </Alert>
-          ) : null}
+          </motion.div>
+        ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <FormField
-              label="Work email"
-              htmlFor="reset-email"
-              required
-              error={fieldErrors.email}
-            >
-              <Input
-                ref={emailRef}
-                id="reset-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (fieldErrors.email) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      email: undefined,
-                    }));
-                  }
-                  if (submitError) setSubmitError(null);
-                }}
-                hasError={Boolean(fieldErrors.email)}
-                aria-describedby={
-                  fieldErrors.email ? "reset-email-error" : undefined
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormField
+            label="Work email"
+            htmlFor="reset-email"
+            required
+            error={fieldErrors.email}
+          >
+            <Input
+              ref={emailRef}
+              id="reset-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    email: undefined,
+                  }));
                 }
-                disabled={formDisabled}
-              />
-            </FormField>
+                if (submitError) setSubmitError(null);
+              }}
+              hasError={Boolean(fieldErrors.email)}
+              aria-describedby={
+                fieldErrors.email ? "reset-email-error" : undefined
+              }
+              disabled={formDisabled}
+            />
+          </FormField>
 
-            <FormField
-              label="Reset code"
-              htmlFor="reset-code"
-              required
-              hint="Enter the 6-digit code from your email. Codes expire after 10 minutes."
-              error={fieldErrors.code}
-            >
-              <Input
+          <FormField
+            label="Reset code"
+            htmlFor="reset-code"
+            required
+            hint="Codes expire after 10 minutes."
+            error={fieldErrors.code}
+          >
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none grid grid-cols-6 gap-2"
+              >
+                {Array.from({ length: CODE_LENGTH }).map((_, index) => {
+                  const digit = code[index] ?? "";
+                  const isActiveSlot =
+                    codeFocused &&
+                    !formDisabled &&
+                    (index === code.length ||
+                      (code.length === CODE_LENGTH &&
+                        index === CODE_LENGTH - 1));
+                  return (
+                    <span
+                      key={index}
+                      className={cn(
+                        "flex h-12 items-center justify-center rounded-[var(--radius-control)] border bg-surface font-mono text-lg font-semibold text-text-primary shadow-[var(--shadow-xs)] transition-all duration-150 tabular-nums",
+                        fieldErrors.code
+                          ? "border-danger-400"
+                          : isActiveSlot
+                            ? "border-border-focus ring-4 ring-[var(--hl-ring-brand)]"
+                            : digit
+                              ? "border-slate-300"
+                              : "border-border-subtle",
+                        formDisabled && "bg-surface-subtle text-text-secondary"
+                      )}
+                    >
+                      {digit}
+                    </span>
+                  );
+                })}
+              </div>
+              <input
                 ref={codeRef}
                 id="reset-code"
                 name="code"
@@ -223,8 +273,9 @@ export function ResetPasswordForm() {
                 autoComplete="one-time-code"
                 pattern="[0-9]{6}"
                 maxLength={CODE_LENGTH}
-                placeholder="000000"
                 value={code}
+                onFocus={() => setCodeFocused(true)}
+                onBlur={() => setCodeFocused(false)}
                 onChange={(event) => {
                   const digits = event.target.value
                     .replace(/\D/g, "")
@@ -238,101 +289,101 @@ export function ResetPasswordForm() {
                   }
                   if (submitError) setSubmitError(null);
                 }}
-                hasError={Boolean(fieldErrors.code)}
+                aria-invalid={Boolean(fieldErrors.code) || undefined}
                 aria-describedby={
                   fieldErrors.code ? "reset-code-error" : "reset-code-hint"
                 }
-                className="text-center font-mono text-lg tracking-[0.35em]"
                 disabled={formDisabled}
+                className="absolute inset-0 h-12 w-full cursor-text bg-transparent text-transparent caret-transparent focus:outline-none disabled:cursor-not-allowed"
               />
-            </FormField>
+            </div>
+          </FormField>
 
-            <FormField
-              label="New password"
-              htmlFor="reset-password"
-              required
-              hint={`Must be at least ${MIN_PASSWORD_LENGTH} characters.`}
-              error={fieldErrors.newPassword}
-            >
-              <PasswordInput
-                ref={newPasswordRef}
-                id="reset-password"
-                name="new_password"
-                autoComplete="new-password"
-                placeholder="Create a strong password"
-                value={newPassword}
-                onChange={(event) => {
-                  setNewPassword(event.target.value);
-                  if (fieldErrors.newPassword) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      newPassword: undefined,
-                    }));
-                  }
-                  if (submitError) setSubmitError(null);
-                }}
-                hasError={Boolean(fieldErrors.newPassword)}
-                aria-describedby={
-                  fieldErrors.newPassword
-                    ? "reset-password-error"
-                    : "reset-password-hint"
+          <FormField
+            label="New password"
+            htmlFor="reset-password"
+            required
+            hint={`Must be at least ${MIN_PASSWORD_LENGTH} characters.`}
+            error={fieldErrors.newPassword}
+          >
+            <PasswordInput
+              ref={newPasswordRef}
+              id="reset-password"
+              name="new_password"
+              autoComplete="new-password"
+              placeholder="Create a strong password"
+              value={newPassword}
+              onChange={(event) => {
+                setNewPassword(event.target.value);
+                if (fieldErrors.newPassword) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    newPassword: undefined,
+                  }));
                 }
-                disabled={formDisabled}
-                showLabel="Show new password"
-                hideLabel="Hide new password"
-              />
-            </FormField>
+                if (submitError) setSubmitError(null);
+              }}
+              hasError={Boolean(fieldErrors.newPassword)}
+              aria-describedby={
+                fieldErrors.newPassword
+                  ? "reset-password-error"
+                  : "reset-password-hint"
+              }
+              disabled={formDisabled}
+              showLabel="Show new password"
+              hideLabel="Hide new password"
+            />
+          </FormField>
 
-            <FormField
-              label="Confirm new password"
-              htmlFor="reset-confirm-password"
-              required
-              error={fieldErrors.confirmPassword}
-            >
-              <PasswordInput
-                ref={confirmPasswordRef}
-                id="reset-confirm-password"
-                name="confirm_password"
-                autoComplete="new-password"
-                placeholder="Re-enter your new password"
-                value={confirmPassword}
-                onChange={(event) => {
-                  setConfirmPassword(event.target.value);
-                  if (fieldErrors.confirmPassword) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      confirmPassword: undefined,
-                    }));
-                  }
-                  if (submitError) setSubmitError(null);
-                }}
-                hasError={Boolean(fieldErrors.confirmPassword)}
-                aria-describedby={
-                  fieldErrors.confirmPassword
-                    ? "reset-confirm-password-error"
-                    : undefined
+          <FormField
+            label="Confirm new password"
+            htmlFor="reset-confirm-password"
+            required
+            error={fieldErrors.confirmPassword}
+          >
+            <PasswordInput
+              ref={confirmPasswordRef}
+              id="reset-confirm-password"
+              name="confirm_password"
+              autoComplete="new-password"
+              placeholder="Re-enter your new password"
+              value={confirmPassword}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                if (fieldErrors.confirmPassword) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    confirmPassword: undefined,
+                  }));
                 }
-                disabled={formDisabled}
-                showLabel="Show password confirmation"
-                hideLabel="Hide password confirmation"
-              />
-            </FormField>
+                if (submitError) setSubmitError(null);
+              }}
+              hasError={Boolean(fieldErrors.confirmPassword)}
+              aria-describedby={
+                fieldErrors.confirmPassword
+                  ? "reset-confirm-password-error"
+                  : undefined
+              }
+              disabled={formDisabled}
+              showLabel="Show password confirmation"
+              hideLabel="Hide password confirmation"
+            />
+          </FormField>
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              isLoading={isSubmitting}
-              disabled={isComplete}
-              rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            >
-              {isSubmitting ? "Resetting password..." : "Reset password"}
-            </Button>
-          </form>
-        </div>
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            isLoading={isSubmitting}
+            disabled={isComplete}
+            rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          >
+            {isSubmitting ? "Resetting password..." : "Reset password"}
+          </Button>
+        </form>
       </div>
 
-      <p className="text-center text-sm text-text-secondary">
+      <div className="border-t border-border-subtle pt-5 text-center text-[13px] text-text-secondary">
         Remembered your password?{" "}
         <Link
           href={signInHref}
@@ -340,7 +391,7 @@ export function ResetPasswordForm() {
         >
           Back to sign in
         </Link>
-      </p>
-    </div>
+      </div>
+    </motion.div>
   );
 }

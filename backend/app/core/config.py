@@ -14,6 +14,7 @@ ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 SUPPORTED_AI_PROVIDERS: tuple[str, ...] = ("openai", "gemini")
 SUPPORTED_APP_ENVS: tuple[str, ...] = ("development", "test", "production")
+SUPPORTED_EMAIL_PROVIDERS: tuple[str, ...] = ("auto", "resend", "smtp")
 DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -52,6 +53,18 @@ class Settings(BaseSettings):
         default_factory=lambda: list(DEFAULT_CORS_ORIGINS)
     )
     trusted_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    email_provider: str = "auto"
+    resend_api_key: str | None = None
+    resend_api_base_url: str = "https://api.resend.com"
+    email_from_email: str | None = None
+    email_from_name: str = "HireLens"
+    email_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    frontend_base_url: str = "http://localhost:3000"
+    disposable_email_check_enabled: bool = True
+    extra_disposable_email_domains: Annotated[list[str], NoDecode] = Field(
+        default_factory=list
+    )
 
     smtp_host: str | None = None
     smtp_port: int = Field(default=587, ge=1, le=65535)
@@ -131,9 +144,27 @@ class Settings(BaseSettings):
             )
         return env
 
-    @field_validator("smtp_host", "smtp_username", "smtp_from_email", mode="before")
+    @field_validator("email_provider")
     @classmethod
-    def _strip_optional_smtp_strings(cls, value: object) -> object:
+    def _validate_email_provider(cls, value: str) -> str:
+        provider = (value or "").strip().lower()
+        if provider not in SUPPORTED_EMAIL_PROVIDERS:
+            supported = ", ".join(SUPPORTED_EMAIL_PROVIDERS)
+            raise ValueError(
+                f"Unsupported EMAIL_PROVIDER: {value!r}. Supported providers: {supported}"
+            )
+        return provider
+
+    @field_validator(
+        "resend_api_key",
+        "email_from_email",
+        "smtp_host",
+        "smtp_username",
+        "smtp_from_email",
+        mode="before",
+    )
+    @classmethod
+    def _strip_optional_email_strings(cls, value: object) -> object:
         if value is None:
             return None
         if isinstance(value, str):
@@ -141,23 +172,98 @@ class Settings(BaseSettings):
             return cleaned or None
         return value
 
-    @field_validator("smtp_from_email")
+    @field_validator("email_from_email", "smtp_from_email")
     @classmethod
-    def _normalize_smtp_from_email(cls, value: str | None) -> str | None:
+    def _normalize_sender_email(cls, value: str | None) -> str | None:
         if value is None:
             return None
         return value.lower()
 
-    @field_validator("smtp_from_name")
+    @field_validator("email_from_name", "smtp_from_name")
     @classmethod
-    def _validate_smtp_from_name(cls, value: str) -> str:
+    def _validate_sender_name(cls, value: str) -> str:
         cleaned = (value or "").strip()
         if not cleaned:
-            raise ValueError("SMTP_FROM_NAME must not be blank")
+            raise ValueError("Email sender name must not be blank")
         return cleaned
 
+    @field_validator("resend_api_base_url")
+    @classmethod
+    def _validate_resend_api_base_url(cls, value: str) -> str:
+        cleaned = (value or "").strip().rstrip("/")
+        parsed = urlsplit(cleaned)
+        if parsed.scheme.lower() != "https" or not parsed.hostname:
+            raise ValueError("RESEND_API_BASE_URL must be a valid https:// URL")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("RESEND_API_BASE_URL must not include credentials")
+        if parsed.query or parsed.fragment:
+            raise ValueError("RESEND_API_BASE_URL must not include query or fragment")
+        return cleaned
+
+    @field_validator("frontend_base_url")
+    @classmethod
+    def _validate_frontend_base_url(cls, value: str) -> str:
+        cleaned = (value or "").strip().rstrip("/")
+        parsed = urlsplit(cleaned)
+        scheme = parsed.scheme.lower()
+        if scheme not in ("http", "https") or not parsed.hostname:
+            raise ValueError(
+                "FRONTEND_BASE_URL must be a valid http:// or https:// origin"
+            )
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("FRONTEND_BASE_URL must not include credentials")
+        if parsed.path or parsed.query or parsed.fragment:
+            raise ValueError(
+                "FRONTEND_BASE_URL must not include a path, query, or fragment"
+            )
+        return cleaned
+
+    @field_validator("extra_disposable_email_domains", mode="before")
+    @classmethod
+    def _parse_extra_disposable_domains(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                try:
+                    value = json.loads(raw)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        "EXTRA_DISPOSABLE_EMAIL_DOMAINS must be a JSON array or comma-separated list"
+                    ) from exc
+            else:
+                value = [part.strip() for part in raw.split(",") if part.strip()]
+        if isinstance(value, tuple):
+            value = list(value)
+        if not isinstance(value, list):
+            raise ValueError(
+                "EXTRA_DISPOSABLE_EMAIL_DOMAINS must be a JSON array or comma-separated list"
+            )
+        cleaned: list[str] = []
+        for item in value:
+            if not isinstance(item, str):
+                raise ValueError("Disposable email domain entries must be strings")
+            domain = item.strip().lower().lstrip("@").rstrip(".")
+            if domain and domain not in cleaned:
+                cleaned.append(domain)
+        return cleaned
+
+    @staticmethod
+    def _is_valid_email_addr(value: str) -> bool:
+        local_part, separator, domain = value.partition("@")
+        return bool(
+            separator
+            and local_part
+            and domain
+            and "." in domain
+            and not any(char.isspace() for char in value)
+        )
+
     @model_validator(mode="after")
-    def _validate_smtp_settings(self) -> Settings:
+    def _validate_email_settings(self) -> Settings:
         if self.smtp_use_tls and self.smtp_use_ssl:
             raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled")
         has_username = bool(self.smtp_username)
@@ -166,29 +272,53 @@ class Settings(BaseSettings):
             raise ValueError(
                 "SMTP_USERNAME and SMTP_PASSWORD must be provided together"
             )
-        if self.smtp_from_email is not None:
-            local_part, separator, domain = self.smtp_from_email.partition("@")
-            if (
-                not separator
-                or not local_part
-                or not domain
-                or "." not in domain
-                or any(char.isspace() for char in self.smtp_from_email)
-            ):
-                raise ValueError("SMTP_FROM_EMAIL must be a valid email address")
+        if self.email_from_email is not None and not self._is_valid_email_addr(
+            self.email_from_email
+        ):
+            raise ValueError("EMAIL_FROM_EMAIL must be a valid email address")
+        if self.smtp_from_email is not None and not self._is_valid_email_addr(
+            self.smtp_from_email
+        ):
+            raise ValueError("SMTP_FROM_EMAIL must be a valid email address")
         if bool(self.smtp_host) != bool(self.smtp_from_email):
             raise ValueError(
                 "SMTP_HOST and SMTP_FROM_EMAIL must be configured together"
             )
+
+        resend_configured = bool(self.resend_api_key and self.email_from_email)
+        smtp_configured = bool(self.smtp_host and self.smtp_from_email)
+
         if self.app_env == "production":
-            if not self.smtp_host or not self.smtp_from_email:
+            parsed_frontend = urlsplit(self.frontend_base_url)
+            if parsed_frontend.scheme.lower() != "https":
                 raise ValueError(
-                    "Production requires SMTP_HOST and SMTP_FROM_EMAIL to be configured"
+                    "Production requires FRONTEND_BASE_URL to use https://"
                 )
-            if not (self.smtp_use_tls or self.smtp_use_ssl):
+            if self.email_provider == "resend" and not resend_configured:
                 raise ValueError(
-                    "Production SMTP requires SMTP_USE_TLS or SMTP_USE_SSL"
+                    "Production EMAIL_PROVIDER=resend requires RESEND_API_KEY and EMAIL_FROM_EMAIL"
                 )
+            if self.email_provider == "smtp":
+                if not smtp_configured:
+                    raise ValueError(
+                        "Production EMAIL_PROVIDER=smtp requires SMTP_HOST and SMTP_FROM_EMAIL"
+                    )
+                if not (self.smtp_use_tls or self.smtp_use_ssl):
+                    raise ValueError(
+                        "Production SMTP requires SMTP_USE_TLS or SMTP_USE_SSL"
+                    )
+            if self.email_provider == "auto":
+                if not resend_configured and not smtp_configured:
+                    raise ValueError(
+                        "Production requires either RESEND_API_KEY + EMAIL_FROM_EMAIL "
+                        "or SMTP_HOST + SMTP_FROM_EMAIL"
+                    )
+                if not resend_configured and not (
+                    self.smtp_use_tls or self.smtp_use_ssl
+                ):
+                    raise ValueError(
+                        "Production SMTP requires SMTP_USE_TLS or SMTP_USE_SSL"
+                    )
         return self
 
     @field_validator("jwt_secret")

@@ -33,7 +33,7 @@ export function RecentJobsCard({
         <div className="min-w-0">
           <CardTitle>Recent Jobs</CardTitle>
           <CardDescription>
-            Most recently updated non-archived requisitions.
+            Most recently updated active and closed jobs.
           </CardDescription>
         </div>
         <Link
@@ -69,7 +69,7 @@ export function RecentJobsCard({
             <EmptyState
               icon={<Briefcase className="h-5 w-5" aria-hidden="true" />}
               title="No jobs created yet"
-              description="Create your first job requisition to start uploading resumes and matching candidates."
+              description="Create your first job to start uploading resumes and matching candidates."
               action={
                 <Link
                   href="/jobs/new"

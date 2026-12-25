@@ -35,7 +35,7 @@ import { getReadableErrorMessage } from "@/lib/api/errors";
 import { candidatesApi, jobsApi } from "@/lib/api/services";
 import { useAuth } from "@/lib/auth/auth-context";
 import type { CandidateSummary, JobRead } from "@/lib/types/api";
-import { formatRoleLabel, getDisplayNameFromEmail } from "@/lib/utils";
+import { getFirstName } from "@/lib/utils";
 
 interface JobsWidgetState {
   recent: JobRead[];
@@ -262,7 +262,7 @@ export default function DashboardPage() {
     };
   }, [refreshAll]);
 
-  const greetingName = user ? getDisplayNameFromEmail(user.email) : "there";
+  const firstName = getFirstName(user);
   const isRefreshing = jobsState.isLoading || candidatesState.isLoading;
 
   const metricDisplay = (val: number | null) =>
@@ -281,26 +281,15 @@ export default function DashboardPage() {
         />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-brand-600">
-                Overview
-              </p>
-              {user ? (
-                <Badge
-                  size="sm"
-                  variant={user.role === "admin" ? "brand" : "neutral"}
-                >
-                  {formatRoleLabel(user.role)}
-                </Badge>
-              ) : null}
-            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-brand-600">
+              Overview
+            </p>
             <h1 className="text-2xl font-bold tracking-[-0.025em] text-text-primary sm:text-[1.75rem]">
-              Welcome back, {greetingName}
+              {firstName ? `Welcome, ${firstName}` : "Welcome"}
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
-              Track live hiring requisitions, candidate extraction readiness,
-              and jump straight into explainable matching and recruiter
-              decisions.
+              Track open roles, review candidate profiles, and move straight
+              into explainable matching and hiring decisions.
             </p>
           </div>
 
@@ -352,10 +341,10 @@ export default function DashboardPage() {
           value={metricDisplay(jobsState.counts.open)}
           subtext={
             jobsState.isLoading
-              ? "Loading open requisitions..."
+              ? "Loading open roles..."
               : jobsState.counts.open === null
-                ? "Could not retrieve open jobs count"
-                : "Open non-archived requisitions"
+                ? "Unable to load open jobs count"
+                : "Currently open roles"
           }
           isLoading={jobsState.isLoading}
           icon={<Briefcase className="h-4 w-4" aria-hidden="true" />}
@@ -365,10 +354,10 @@ export default function DashboardPage() {
           value={metricDisplay(jobsState.counts.closed)}
           subtext={
             jobsState.isLoading
-              ? "Loading closed requisitions..."
+              ? "Loading closed roles..."
               : jobsState.counts.closed === null
-                ? "Could not retrieve closed jobs count"
-                : "Closed non-archived requisitions"
+                ? "Unable to load closed jobs count"
+                : "Closed roles"
           }
           isLoading={jobsState.isLoading}
           icon={<Archive className="h-4 w-4" aria-hidden="true" />}
@@ -380,8 +369,8 @@ export default function DashboardPage() {
             candidatesState.isLoading
               ? "Loading candidate total..."
               : candidatesState.counts.total === null
-                ? "Could not retrieve candidate total"
-                : "Across all organization roles"
+                ? "Unable to load candidate total"
+                : "Across all roles"
           }
           isLoading={candidatesState.isLoading}
           icon={<Users className="h-4 w-4" aria-hidden="true" />}
@@ -393,8 +382,8 @@ export default function DashboardPage() {
             candidatesState.isLoading
               ? "Loading extraction total..."
               : candidatesState.counts.completed === null
-                ? "Could not retrieve extraction total"
-                : "Ready for explainable matching"
+                ? "Unable to load extraction total"
+                : "Ready for matching"
           }
           isLoading={candidatesState.isLoading}
           icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}

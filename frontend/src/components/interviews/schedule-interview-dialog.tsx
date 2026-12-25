@@ -149,7 +149,7 @@ export function ScheduleInterviewDialog({
       return;
     }
     if (!isEditing && !jobId) {
-      setError("Please select a job requisition.");
+      setError("Please select a job.");
       return;
     }
     if (!isEditing && !candidateId) {
@@ -293,7 +293,7 @@ export function ScheduleInterviewDialog({
 
         {!isEditing ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Job requisition" htmlFor="interview-job" required>
+            <FormField label="Job" htmlFor="interview-job" required>
               <Select
                 id="interview-job"
                 value={jobId}

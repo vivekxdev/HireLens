@@ -25,35 +25,35 @@ const guides = [
     icon: Briefcase,
     title: "Managing jobs",
     description:
-      "Create requisitions with required/preferred skills, experience ranges, education minimums, and certifications under Active Jobs. Soft-archived jobs are hidden by the API.",
+      "Create roles with required and preferred skills, experience ranges, education requirements, and certifications. Archived roles are removed from active and closed lists.",
     href: "/jobs?status=open",
   },
   {
     icon: FileUp,
     title: "Uploading & parsing resumes",
     description:
-      "Upload PDF resumes per job (with automatic duplicate rejection and background processing status tracking). PII-redacted structured extraction runs automatically when configured.",
+      "Upload PDF resumes for any job with automatic duplicate checks and live status tracking. Structured profile extraction runs in the background.",
     href: "/resumes",
   },
   {
     icon: Scale,
     title: "Explainable matching",
     description:
-      "View weighted signal scores, direct vs. inferred skill evidence, and side-by-side candidate comparisons. Match scores are decision support only — no candidates are auto-rejected.",
+      "Review weighted match scores, direct vs. inferred skill evidence, and side-by-side comparisons. Scores support your judgment — no candidate is automatically rejected.",
     href: "/jobs?status=open",
   },
   {
     icon: BookmarkCheck,
     title: "Shortlists & recruiter workflow",
     description:
-      "Explicitly shortlist candidates, advance stages, record terminal hiring decisions with optional notes, and audit the immutable transition history timeline.",
+      "Shortlist candidates, move them through interview stages, record hiring decisions with optional notes, and review the complete decision history.",
     href: "/shortlists",
   },
   {
     icon: Users,
     title: "Searching candidates",
     description:
-      "Filter the organization talent pool by name, email, skill, job, or extraction status, or use the header Search button to jump directly to matching results.",
+      "Filter candidates by name, email, skill, job, or extraction status, or press Search in the header to jump straight to matching jobs or candidates.",
     href: "/candidates",
   },
 ];
@@ -64,7 +64,7 @@ export default function HelpPage() {
       <PageHeader
         eyebrow="Organization"
         title="Help Center"
-        description="Quick reference for the currently implemented HireLens recruiting workflows."
+        description="Quick guides for managing jobs, resumes, matching, and hiring decisions."
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

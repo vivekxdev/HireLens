@@ -13,6 +13,7 @@ export interface HealthResponse {
 
 export interface RegisterRequest {
   email: string;
+  first_name?: string | null;
   password: string;
   organization_name: string;
 }
@@ -54,12 +55,14 @@ export interface UserRead {
   id: string;
   org_id: string;
   email: string;
+  first_name?: string | null;
   role: UserRole;
   created_at: string;
 }
 
 export interface UserCreate {
   email: string;
+  first_name?: string | null;
   password: string;
   role: UserRole;
 }
@@ -73,11 +76,16 @@ export interface AccountRead {
   id: string;
   org_id: string;
   email: string;
+  first_name?: string | null;
   role: UserRole;
   organization: OrganizationSummary;
   email_verified: boolean;
   email_verified_at: string | null;
   created_at: string;
+}
+
+export interface UpdateProfileRequest {
+  first_name: string;
 }
 
 export interface UserSessionRead {

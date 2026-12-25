@@ -158,7 +158,7 @@ export default function EditJobPage() {
           ]}
         />
         <PageHeader
-          eyebrow="Requisitions"
+          eyebrow="Jobs"
           title="Edit job"
           description="Update job requirements and hiring status."
         />
@@ -189,7 +189,7 @@ export default function EditJobPage() {
           ]}
         />
         <PageHeader
-          eyebrow="Requisitions"
+          eyebrow="Jobs"
           title="Edit job"
           description="Update job requirements and hiring status."
         />
@@ -220,7 +220,7 @@ export default function EditJobPage() {
         ]}
       />
       <PageHeader
-        eyebrow="Requisitions"
+        eyebrow="Jobs"
         title="Edit job"
         description={`Update requirements, skills, or status for ${job.title}.`}
       />

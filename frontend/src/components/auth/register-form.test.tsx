@@ -33,16 +33,19 @@ const userPayload = {
 };
 
 async function fillRegistrationForm({
+  firstName = "Ada",
   organizationName = "Acme Corp",
   email = "owner@acme.example.com",
   password = "StrongPass123!",
   confirmPassword = "StrongPass123!",
 }: {
+  firstName?: string;
   organizationName?: string;
   email?: string;
   password?: string;
   confirmPassword?: string;
 } = {}) {
+  await userEvent.type(screen.getByLabelText(/first name/i), firstName);
   await userEvent.type(
     screen.getByLabelText(/organization name/i),
     organizationName
@@ -90,7 +93,10 @@ describe("RegisterForm", () => {
       screen.getByRole("button", { name: /create account/i })
     );
 
-    expect(screen.getByLabelText(/organization name/i)).toHaveFocus();
+    expect(screen.getByLabelText(/first name/i)).toHaveFocus();
+    expect(
+      screen.getByText("First name is required.")
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Organization name is required.")
     ).toBeInTheDocument();
@@ -166,6 +172,7 @@ describe("RegisterForm", () => {
     expect(String(fetchSpy.mock.calls[0][0])).toContain("/auth/register");
     const requestInit = fetchSpy.mock.calls[0][1] as RequestInit;
     expect(JSON.parse(String(requestInit.body))).toEqual({
+      first_name: "Ada",
       organization_name: "Acme Corp",
       email: "owner@acme.example.com",
       password: "StrongPass123!",

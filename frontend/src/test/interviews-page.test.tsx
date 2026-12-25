@@ -240,7 +240,7 @@ describe("InterviewsPage", () => {
       "Technical Deep Dive"
     );
     await user.selectOptions(
-      within(dialog).getByLabelText(/Job requisition/i),
+      within(dialog).getByLabelText(/^Job/i),
       "job-1"
     );
     await user.selectOptions(

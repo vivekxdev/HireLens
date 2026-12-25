@@ -29,28 +29,23 @@ vi.mock("next/link", () => ({
 }));
 
 describe("Auth journey layout and recovery entry", () => {
-  it("renders home navigation, brand highlights, and the page content slot", () => {
+  it("renders a single centered card without the brand logo above the form, keeping back-to-home navigation and footer", () => {
     render(
       <AuthLayout>
         <div>Auth content placeholder</div>
       </AuthLayout>
     );
 
-    const homeLinks = screen.getAllByRole("link", { name: "HireLens home" });
-    expect(homeLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of homeLinks) {
-      expect(link).toHaveAttribute("href", "/");
-    }
+    expect(
+      screen.queryByRole("link", { name: "HireLens home" })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /back to home/i })
     ).toHaveAttribute("href", "/");
     expect(screen.getByRole("main")).toHaveTextContent(
       "Auth content placeholder"
     );
-    expect(
-      screen.getByText("Screen candidates with clarity, not guesswork.")
-    ).toBeInTheDocument();
-    expect(screen.getByText("Structured resume extraction")).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(/hirelens/i);
   });
 
   it("renders the forgot-password page with metadata and return navigation", () => {
@@ -85,7 +80,7 @@ describe("Auth journey layout and recovery entry", () => {
     ).toHaveAttribute("href", "/login");
   });
 
-  it("exposes verify-email metadata for the new verification route", () => {
+  it("exposes verify-email metadata for the verification route", () => {
     expect(verifyEmailMetadata.title).toBe("Verify email");
   });
 

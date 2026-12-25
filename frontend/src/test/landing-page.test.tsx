@@ -35,63 +35,45 @@ describe("Public landing page", () => {
     expect(metadata.description).toMatch(/structured candidate profiles/i);
   });
 
-  it("renders the hero, features, how it works, product preview, security, and CTA sections", () => {
+  it("renders the minimal hero and interactive product preview without removed sections", () => {
     const { container } = render(<HomePage />);
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /hire with clarity,\s*not guesswork\./i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /everything you need to move from resume to decision/i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /a clearer path from applications to shortlist/i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /see how every match earns its score/i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /built for confidential hiring data/i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /ready to see the evidence behind your next hire/i,
+        name: /smarter hiring\.\s*better decisions\./i,
       })
     ).toBeInTheDocument();
 
-    expect(
-      screen.getByRole("img", {
-        name: /illustrative hirelens product preview/i,
-      })
-    ).toBeInTheDocument();
     expect(
       screen.getByText(/illustrative product preview with sample data/i)
     ).toBeInTheDocument();
 
-    for (const id of ["features", "how-it-works", "product", "security"]) {
-      expect(container.querySelector(`#${id}`)).toBeInTheDocument();
-    }
+    // Confirm the three unwanted sections are completely removed
+    expect(
+      screen.queryByRole("heading", {
+        name: /built for clarity across every stage/i,
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", {
+        name: /from resume to decision in three steps/i,
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", {
+        name: /ready to bring clarity to hiring/i,
+      })
+    ).not.toBeInTheDocument();
+
+    expect(container.querySelector("#features")).not.toBeInTheDocument();
+    expect(container.querySelector("#how-it-works")).not.toBeInTheDocument();
+    expect(container.querySelector("#product")).toBeInTheDocument();
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector("#main-content")).toBeInTheDocument();
   });
 
-  it("provides skip navigation and section navigation links", () => {
+  it("provides skip navigation and clean header branding without dead section links", () => {
     render(<HomePage />);
 
     expect(
@@ -102,25 +84,15 @@ describe("Public landing page", () => {
     expect(
       within(banner).getByRole("link", { name: "HireLens home" })
     ).toHaveAttribute("href", "/");
-
-    const primaryNav = screen.getByRole("navigation", {
-      name: "Primary navigation",
-    });
     expect(
-      within(primaryNav).getByRole("link", { name: "Features" })
-    ).toHaveAttribute("href", "#features");
+      within(banner).queryByRole("link", { name: "Features" })
+    ).not.toBeInTheDocument();
     expect(
-      within(primaryNav).getByRole("link", { name: "How it works" })
-    ).toHaveAttribute("href", "#how-it-works");
-    expect(
-      within(primaryNav).getByRole("link", { name: "Product" })
-    ).toHaveAttribute("href", "#product");
-    expect(
-      within(primaryNav).getByRole("link", { name: "Security" })
-    ).toHaveAttribute("href", "#security");
+      within(banner).queryByRole("link", { name: "How it works" })
+    ).not.toBeInTheDocument();
   });
 
-  it("routes Get Started and Sign in actions to registration and login", () => {
+  it("routes Get Started, Explore Platform, and Sign in actions properly", () => {
     render(<HomePage />);
 
     const getStartedLinks = screen.getAllByRole("link", {
@@ -128,8 +100,8 @@ describe("Public landing page", () => {
     });
     const signInLinks = screen.getAllByRole("link", { name: /^sign in$/i });
 
-    expect(getStartedLinks.length).toBeGreaterThanOrEqual(3);
-    expect(signInLinks.length).toBeGreaterThanOrEqual(3);
+    expect(getStartedLinks).toHaveLength(3);
+    expect(signInLinks).toHaveLength(2);
 
     for (const link of getStartedLinks) {
       expect(link).toHaveAttribute("href", "/register");
@@ -137,6 +109,10 @@ describe("Public landing page", () => {
     for (const link of signInLinks) {
       expect(link).toHaveAttribute("href", "/login");
     }
+
+    expect(
+      screen.getByRole("link", { name: /^explore platform$/i })
+    ).toHaveAttribute("href", "#product");
   });
 
   it("shows an Open dashboard action in the header for authenticated users", () => {
@@ -178,21 +154,10 @@ describe("Public landing page", () => {
       name: "Mobile navigation",
     });
     expect(
-      within(mobileNav).getByRole("link", { name: "How it works" })
-    ).toHaveAttribute("href", "#how-it-works");
-    expect(
-      within(mobileNav).getByRole("link", { name: "Security" })
-    ).toHaveAttribute("href", "#security");
-
-    const mobilePanel = mobileNav.parentElement;
-    expect(mobilePanel).not.toBeNull();
-    expect(
-      within(mobilePanel as HTMLElement).getByRole("link", { name: /^sign in$/i })
+      within(mobileNav).getByRole("link", { name: /^sign in$/i })
     ).toHaveAttribute("href", "/login");
     expect(
-      within(mobilePanel as HTMLElement).getByRole("link", {
-        name: /^get started$/i,
-      })
+      within(mobileNav).getByRole("link", { name: /^get started$/i })
     ).toHaveAttribute("href", "/register");
 
     await user.keyboard("{Escape}");
@@ -205,7 +170,8 @@ describe("Public landing page", () => {
     ).toHaveFocus();
   });
 
-  it("renders accessible progress bars in the product showcase", () => {
+  it("supports interactive showcase tabs and candidate evidence switching", async () => {
+    const user = userEvent.setup();
     render(<HomePage />);
 
     expect(
@@ -213,19 +179,26 @@ describe("Public landing page", () => {
         name: /required skills: 92 out of 100/i,
       })
     ).toHaveAttribute("aria-valuenow", "92");
+
+    await user.click(screen.getByRole("button", { name: /daniel okafor/i }));
     expect(
       screen.getByRole("progressbar", {
-        name: /relevant experience: 86 out of 100/i,
+        name: /required skills: 84 out of 100/i,
       })
-    ).toHaveAttribute("aria-valuenow", "86");
+    ).toHaveAttribute("aria-valuenow", "84");
+
+    await user.click(screen.getByRole("tab", { name: /resume screening/i }));
     expect(
-      screen.getByRole("progressbar", {
-        name: /education & certifications: 74 out of 100/i,
-      })
-    ).toHaveAttribute("aria-valuenow", "74");
+      await screen.findByText(/maya_chen_resume\.pdf/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /recruiter workflow/i }));
+    expect(
+      await screen.findByText(/candidate decision timeline/i)
+    ).toBeInTheDocument();
   });
 
-  it("renders footer navigation to sections and account routes", () => {
+  it("renders a minimal footer with account links only", () => {
     render(<HomePage />);
 
     const footer = screen.getByRole("contentinfo");
@@ -234,16 +207,16 @@ describe("Public landing page", () => {
     });
 
     expect(
-      within(footerNav).getByRole("link", { name: "Features" })
-    ).toHaveAttribute("href", "#features");
-    expect(
-      within(footerNav).getByRole("link", { name: "Product preview" })
-    ).toHaveAttribute("href", "#product");
-    expect(
-      within(footerNav).getByRole("link", { name: "Create an account" })
-    ).toHaveAttribute("href", "/register");
-    expect(
       within(footerNav).getByRole("link", { name: "Sign in" })
     ).toHaveAttribute("href", "/login");
+    expect(
+      within(footerNav).getByRole("link", { name: "Get Started" })
+    ).toHaveAttribute("href", "/register");
+    expect(
+      within(footerNav).queryByRole("link", { name: "Features" })
+    ).not.toBeInTheDocument();
+    expect(
+      within(footerNav).queryByRole("link", { name: "How it works" })
+    ).not.toBeInTheDocument();
   });
 });

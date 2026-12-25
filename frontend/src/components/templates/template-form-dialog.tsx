@@ -481,7 +481,7 @@ export function TemplateFormDialog({
             category === "email"
               ? "Click any placeholder below to insert it at the cursor. Emails are never sent automatically."
               : category === "job_description"
-                ? "Used to prefill the job description when creating a new requisition."
+                ? "Used to prefill the job description when creating a new job."
                 : "Structured agenda, questions, or rubric inserted into interview notes on demand."
           }
         >

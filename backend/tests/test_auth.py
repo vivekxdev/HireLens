@@ -99,7 +99,8 @@ def test_register_creates_org_and_admin_user(client, db_session):
     body = response.json()
     assert body["email"] == "admin@acme.example.com"
     assert body["role"] == "admin"
-    assert set(body) == {"id", "org_id", "email", "role", "created_at"}
+    assert set(body) == {"id", "org_id", "email", "first_name", "role", "created_at"}
+    assert body["first_name"] is None
     assert "access_token" not in body
     _assert_no_password_fields(body)
 
@@ -141,6 +142,64 @@ def test_register_creates_org_and_admin_user(client, db_session):
     assert otp.invalidated_at is None
     assert otp.expires_at - otp.created_at == timedelta(
         minutes=OTP_EXPIRE_MINUTES
+    )
+
+
+def test_register_accepts_optional_first_name_and_exposes_it_in_me_and_account(
+    client, db_session
+):
+    response = client.post(
+        "/auth/register",
+        json={
+            "email": "vivek.test@acme.example.com",
+            "first_name": "  Vivek  ",
+            "password": PASSWORD,
+            "organization_name": "Acme",
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["first_name"] == "Vivek"
+
+    from auth_helpers import latest_verification_code
+
+    code = latest_verification_code("vivek.test@acme.example.com")
+    verified = client.post(
+        "/auth/verify-email",
+        json={"email": "vivek.test@acme.example.com", "code": code},
+    )
+    assert verified.status_code == 200
+    token = _token(client, "vivek.test@acme.example.com")
+
+    me = client.get("/auth/me", headers=_headers(token))
+    assert me.status_code == 200
+    assert me.json()["first_name"] == "Vivek"
+
+    account = client.get("/auth/account", headers=_headers(token))
+    assert account.status_code == 200
+    assert account.json()["first_name"] == "Vivek"
+
+    updated = client.patch(
+        "/auth/profile",
+        headers=_headers(token),
+        json={"first_name": "  Aarav  "},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["first_name"] == "Aarav"
+    assert (
+        client.get("/auth/me", headers=_headers(token)).json()["first_name"]
+        == "Aarav"
+    )
+    assert (
+        client.patch(
+            "/auth/profile",
+            headers=_headers(token),
+            json={"first_name": "   "},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.patch("/auth/profile", json={"first_name": "NoAuth"}).status_code
+        == 401
     )
 
 

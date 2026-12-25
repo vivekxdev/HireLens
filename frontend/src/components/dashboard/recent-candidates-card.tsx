@@ -69,7 +69,7 @@ export function RecentCandidatesCard({
             <EmptyState
               icon={<FileUp className="h-5 w-5" aria-hidden="true" />}
               title="No candidates yet"
-              description="Candidates appear automatically once PDF resumes are uploaded to a job requisition."
+              description="Candidates appear automatically once PDF resumes are uploaded to a job."
               action={
                 <Link
                   href="/resumes"

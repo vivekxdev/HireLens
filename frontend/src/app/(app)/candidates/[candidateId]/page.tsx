@@ -572,7 +572,7 @@ export default function CandidateDetailsPage() {
                       htmlFor="candidate-workflow-job"
                       className="text-xs"
                     >
-                      Job requisition
+                      Job
                     </Label>
                     <Select
                       id="candidate-workflow-job"

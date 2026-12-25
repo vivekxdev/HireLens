@@ -36,6 +36,7 @@ def create_user(
     user = User(
         org_id=admin.org_id,
         email=payload.email,
+        first_name=payload.first_name,
         password_hash=hash_password(payload.password),
         role=payload.role,
         email_verified_at=datetime.now(timezone.utc),

@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LogOut, X } from "lucide-react";
-import { Badge, BrandLogo, Tooltip } from "@/components/ui";
+import { BrandLogo, Tooltip } from "@/components/ui";
 import {
   isNavItemActive,
   NAV_ITEMS,
@@ -13,10 +13,11 @@ import {
 } from "@/components/layout/nav-config";
 import { authApi } from "@/lib/api/services";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useWorkspaceOrganization } from "@/lib/auth/workspace-organization-context";
 import { formatUnreadBadge } from "@/lib/notifications/labels";
 import { useNotifications } from "@/lib/notifications/notifications-context";
 import type { UserRead } from "@/lib/types/api";
-import { cn, formatRoleLabel } from "@/lib/utils";
+import { cn, getFirstName, getFirstNameInitial } from "@/lib/utils";
 
 interface SidebarProps {
   user: UserRead;
@@ -139,6 +140,9 @@ function SidebarContent({
   const visibleItems = NAV_ITEMS.filter(
     (item) => !item.roles || item.roles.includes(user.role)
   );
+  const firstName = getFirstName(user);
+  const profileLabel = firstName ?? "Account";
+  const profileInitial = getFirstNameInitial(firstName);
 
   const signOutButton = (
     <button
@@ -158,7 +162,7 @@ function SidebarContent({
   );
 
   return (
-    <div className="flex h-full flex-col bg-surface">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
       <div
         className={cn(
           "flex h-16 shrink-0 items-center border-b border-border-subtle",
@@ -176,7 +180,7 @@ function SidebarContent({
 
       <nav
         aria-label="Primary navigation"
-        className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+        className="sidebar-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4"
       >
         {NAV_SECTIONS.map((section) => {
           const items = visibleItems.filter(
@@ -230,29 +234,34 @@ function SidebarContent({
       </nav>
 
       {collapsed ? null : (
-        <div className="border-t border-border-subtle p-3.5">
-          <div className="rounded-[var(--radius-control)] border border-border-subtle bg-surface-subtle px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-text-secondary">
-                Organization
-              </span>
-              <Badge
-                size="sm"
-                variant={user.role === "admin" ? "brand" : "neutral"}
-              >
-                {formatRoleLabel(user.role)}
-              </Badge>
-            </div>
-            {isOrganizationLoading ? (
-              <p className="mt-1 text-xs text-text-muted">Loading workspace...</p>
-            ) : (
+        <div className="shrink-0 border-t border-border-subtle p-3.5">
+          <div className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-border-subtle bg-surface-subtle px-3 py-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200"
+            >
+              {profileInitial}
+            </span>
+            <div className="min-w-0 flex-1">
               <p
-                className="mt-1 truncate text-xs font-medium text-text-primary"
-                title={organizationName ?? "Organization unavailable"}
+                className="truncate text-xs font-semibold text-text-primary"
+                title={profileLabel}
               >
-                {organizationName ?? "Organization unavailable"}
+                {profileLabel}
               </p>
-            )}
+              {isOrganizationLoading ? (
+                <p className="truncate text-[11px] text-text-muted">
+                  Loading workspace...
+                </p>
+              ) : (
+                <p
+                  className="truncate text-[11px] text-text-secondary"
+                  title={organizationName ?? "Organization unavailable"}
+                >
+                  {organizationName ?? "Organization unavailable"}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -272,36 +281,46 @@ export function Sidebar({
   const { logout } = useAuth();
   const { unreadCount } = useNotifications();
   const unreadBadge = formatUnreadBadge(unreadCount);
-  const [organizationName, setOrganizationName] = React.useState<string | null>(
+  const workspaceOrg = useWorkspaceOrganization();
+  const [fallbackOrgName, setFallbackOrgName] = React.useState<string | null>(
     null
   );
-  const [isOrganizationLoading, setIsOrganizationLoading] =
-    React.useState(true);
+  const [isFallbackOrgLoading, setIsFallbackOrgLoading] = React.useState(
+    !workspaceOrg.provided
+  );
 
   React.useEffect(() => {
+    if (workspaceOrg.provided) return;
     const controller = new AbortController();
-    setIsOrganizationLoading(true);
-    setOrganizationName(null);
+    setIsFallbackOrgLoading(true);
+    setFallbackOrgName(null);
 
     authApi
       .account(controller.signal)
       .then((account) => {
         if (controller.signal.aborted) return;
         const name = account?.organization?.name?.trim() ?? "";
-        setOrganizationName(name || null);
+        setFallbackOrgName(name || null);
       })
       .catch(() => {
         if (controller.signal.aborted) return;
-        setOrganizationName(null);
+        setFallbackOrgName(null);
       })
       .finally(() => {
         if (!controller.signal.aborted) {
-          setIsOrganizationLoading(false);
+          setIsFallbackOrgLoading(false);
         }
       });
 
     return () => controller.abort();
-  }, [user.id, user.org_id]);
+  }, [workspaceOrg.provided, user.id, user.org_id]);
+
+  const organizationName = workspaceOrg.provided
+    ? workspaceOrg.organizationName
+    : fallbackOrgName;
+  const isOrganizationLoading = workspaceOrg.provided
+    ? workspaceOrg.isOrganizationLoading
+    : isFallbackOrgLoading;
 
   React.useEffect(() => {
     if (!mobileOpen) return;
@@ -324,7 +343,7 @@ export function Sidebar({
       <aside
         data-collapsed={collapsed ? "true" : "false"}
         className={cn(
-          "hidden shrink-0 border-r border-border-subtle bg-surface transition-[width] duration-[var(--hl-duration-base)] ease-[var(--hl-ease)] lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col",
+          "hidden shrink-0 border-r border-border-subtle bg-surface transition-[width] duration-[var(--hl-duration-base)] ease-[var(--hl-ease)] lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden",
           collapsed ? "w-[72px]" : "w-64"
         )}
       >
@@ -353,7 +372,7 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border-subtle bg-surface shadow-[var(--shadow-dialog)]">
+          <aside className="fixed inset-y-0 left-0 flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden border-r border-border-subtle bg-surface shadow-[var(--shadow-dialog)]">
             <button
               type="button"
               onClick={onCloseMobile}

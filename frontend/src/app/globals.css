@@ -27,7 +27,7 @@
   /* -------------------------------------------------------------------------
    * Surfaces, backgrounds & borders (Premium Light SaaS)
    * ----------------------------------------------------------------------- */
-  --color-canvas: #f8fafc;
+  --color-canvas: #fafafc;
   --color-surface: #ffffff;
   --color-surface-subtle: #f8fafc;
   --color-surface-muted: #f1f5f9;
@@ -79,10 +79,11 @@
   --color-info-900: #0c4a6e;
 
   /* -------------------------------------------------------------------------
-   * Typography
+   * Typography (Inter loaded via next/font/google in layout.tsx)
    * ----------------------------------------------------------------------- */
-  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter), "Inter", "Segoe UI", ui-sans-serif,
+    system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial,
+    sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
 
@@ -110,15 +111,14 @@
     0 4px 12px -2px rgb(15 23 42 / 0.06);
   --shadow-popover: 0 8px 24px -4px rgb(15 23 42 / 0.1),
     0 2px 6px -2px rgb(15 23 42 / 0.06);
-  --shadow-dialog: 0 20px 48px -12px rgb(15 23 42 / 0.18),
-    0 4px 16px -4px rgb(15 23 42 / 0.08);
+  --shadow-dialog: 0 20px 48px -12px rgb(15 23 42 / 0.14),
+    0 4px 16px -4px rgb(15 23 42 / 0.06);
 }
 
 :root {
   color-scheme: light;
-  /* Non-color runtime tokens usable across arbitrary CSS & transitions */
-  --hl-ring-brand: rgb(99 102 241 / 0.18);
-  --hl-ring-danger: rgb(239 68 68 / 0.18);
+  --hl-ring-brand: rgb(79 70 229 / 0.16);
+  --hl-ring-danger: rgb(220 38 38 / 0.16);
   --hl-ring-neutral: rgb(100 116 139 / 0.16);
   --hl-duration-fast: 120ms;
   --hl-duration-base: 180ms;
@@ -144,6 +144,56 @@ body {
   color: var(--color-brand-900);
 }
 
+/* Magic UI–inspired traveling hairline border beam */
+@keyframes hl-border-beam-move {
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+.hl-border-beam {
+  border: var(--hl-beam-border-width, 1.5px) solid transparent;
+  -webkit-mask-clip: padding-box, border-box;
+  mask-clip: padding-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(transparent, transparent),
+    linear-gradient(white, white);
+  mask-image: linear-gradient(transparent, transparent),
+    linear-gradient(white, white);
+}
+
+.hl-border-beam::after {
+  content: "";
+  position: absolute;
+  aspect-ratio: 1 / 1;
+  width: var(--hl-beam-size, 200px);
+  background: linear-gradient(
+    to left,
+    var(--hl-beam-color-from, #4f46e5),
+    var(--hl-beam-color-to, #818cf8),
+    transparent
+  );
+  offset-anchor: 90% 50%;
+  offset-path: rect(0 auto auto 0 round var(--radius-dialog));
+  animation: hl-border-beam-move var(--hl-beam-duration, 12s) infinite linear;
+  animation-delay: var(--hl-beam-delay, 0s);
+}
+
+/* Magic UI–inspired subtle metallic shiny text */
+@keyframes hl-shiny-sweep {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+.hl-shiny-text {
+  animation: hl-shiny-sweep 5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -152,6 +202,11 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .hl-border-beam::after,
+  .hl-shiny-text {
+    animation: none !important;
   }
 }
 
@@ -163,4 +218,26 @@ body {
     linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203 213 225) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgb(203 213 225);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(148 163 184);
 }

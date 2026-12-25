@@ -151,7 +151,7 @@ export function WorkflowActionDialog({
         <FormField
           label="Decision note / reason (optional)"
           htmlFor="workflow-reason"
-          hint={`${remaining} characters remaining. Recorded in the immutable transition history.`}
+          hint={`${remaining} characters remaining. Saved to the candidate's hiring history.`}
           error={validationError}
         >
           <Textarea

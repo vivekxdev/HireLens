@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { useAuth } from "@/lib/auth/auth-context";
+import { WorkspaceOrganizationProvider } from "@/lib/auth/workspace-organization-context";
 import { NotificationsProvider } from "@/lib/notifications/notifications-context";
 import { cn } from "@/lib/utils";
 
@@ -39,40 +40,42 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <NotificationsProvider enabled={Boolean(user)}>
-      <div className="min-h-screen overflow-x-clip bg-canvas">
-        <React.Suspense fallback={null}>
-          <Sidebar
-            user={user}
-            collapsed={collapsed}
-            mobileOpen={mobileMenuOpen}
-            onCloseMobile={() => setMobileMenuOpen(false)}
-          />
-        </React.Suspense>
-        <div
-          className={cn(
-            "flex min-h-screen min-w-0 flex-col transition-[padding] duration-[var(--hl-duration-base)] ease-[var(--hl-ease)]",
-            collapsed ? "lg:pl-[72px]" : "lg:pl-64"
-          )}
-        >
-          <React.Suspense
-            fallback={
-              <div className="h-16 shrink-0 border-b border-border-subtle bg-surface" />
-            }
-          >
-            <Header
+    <WorkspaceOrganizationProvider userId={user.id} orgId={user.org_id}>
+      <NotificationsProvider enabled={Boolean(user)}>
+        <div className="min-h-screen overflow-x-clip bg-canvas">
+          <React.Suspense fallback={null}>
+            <Sidebar
               user={user}
               collapsed={collapsed}
-              onToggleCollapse={toggleCollapsed}
-              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              mobileOpen={mobileMenuOpen}
+              onCloseMobile={() => setMobileMenuOpen(false)}
             />
           </React.Suspense>
-          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            {children}
-          </main>
+          <div
+            className={cn(
+              "flex min-h-screen min-w-0 flex-col transition-[padding] duration-[var(--hl-duration-base)] ease-[var(--hl-ease)]",
+              collapsed ? "lg:pl-[72px]" : "lg:pl-64"
+            )}
+          >
+            <React.Suspense
+              fallback={
+                <div className="h-16 shrink-0 border-b border-border-subtle bg-surface" />
+              }
+            >
+              <Header
+                user={user}
+                collapsed={collapsed}
+                onToggleCollapse={toggleCollapsed}
+                onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              />
+            </React.Suspense>
+            <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-    </NotificationsProvider>
+      </NotificationsProvider>
+    </WorkspaceOrganizationProvider>
   );
 }
 
