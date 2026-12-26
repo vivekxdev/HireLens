@@ -85,6 +85,7 @@ export default function TeamSettingsPage() {
 
   // Members list state
   const [members, setMembers] = React.useState<UserRead[]>([]);
+  const [memberSearchInput, setMemberSearchInput] = React.useState("");
   const [memberSearch, setMemberSearch] = React.useState("");
   const [memberRoleFilter, setMemberRoleFilter] = React.useState<string>("all");
   const [memberStatusFilter, setMemberStatusFilter] = React.useState<string>("all");
@@ -107,56 +108,80 @@ export default function TeamSettingsPage() {
 
   const isAdmin = user?.role === "admin";
 
-  const loadMembers = React.useCallback(async () => {
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = memberSearchInput.trim();
+      setMemberSearch((prev) => (prev === next ? prev : next));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [memberSearchInput]);
+
+  const loadMembers = React.useCallback(async (signal?: AbortSignal) => {
     if (!isAdmin) return;
     setMembersLoading(true);
     setMembersError(null);
     try {
-      const response = await usersApi.list({
-        page: 1,
-        page_size: 100,
-        search: memberSearch.trim() || undefined,
-        role:
-          memberRoleFilter === "admin" || memberRoleFilter === "recruiter"
-            ? memberRoleFilter
-            : undefined,
-        is_active:
-          memberStatusFilter === "active"
-            ? true
-            : memberStatusFilter === "inactive"
-              ? false
+      const response = await usersApi.list(
+        {
+          page: 1,
+          page_size: 100,
+          search: memberSearch || undefined,
+          role:
+            memberRoleFilter === "admin" || memberRoleFilter === "recruiter"
+              ? memberRoleFilter
               : undefined,
-      });
+          is_active:
+            memberStatusFilter === "active"
+              ? true
+              : memberStatusFilter === "inactive"
+                ? false
+                : undefined,
+        },
+        signal
+      );
+      if (signal?.aborted) return;
       setMembers(response.items);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (signal?.aborted) return;
       setMembersError(getReadableErrorMessage(err, "Unable to load team members."));
     } finally {
-      setMembersLoading(false);
+      if (!signal?.aborted) setMembersLoading(false);
     }
   }, [isAdmin, memberSearch, memberRoleFilter, memberStatusFilter]);
 
-  const loadInvitations = React.useCallback(async () => {
+  const loadInvitations = React.useCallback(async (signal?: AbortSignal) => {
     if (!isAdmin) return;
     setInvitationsLoading(true);
     setInvitationsError(null);
     try {
-      const response = await usersApi.listInvitations({ page: 1, page_size: 50 });
+      const response = await usersApi.listInvitations(
+        { page: 1, page_size: 50 },
+        signal
+      );
+      if (signal?.aborted) return;
       setInvitations(response.items);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (signal?.aborted) return;
       setInvitationsError(getReadableErrorMessage(err, "Unable to load invitations."));
     } finally {
-      setInvitationsLoading(false);
+      if (!signal?.aborted) setInvitationsLoading(false);
     }
   }, [isAdmin]);
 
   React.useEffect(() => {
     if (!isAdmin) return;
-    void loadMembers();
+    const controller = new AbortController();
+    void loadMembers(controller.signal);
+    return () => controller.abort();
   }, [isAdmin, loadMembers]);
 
   React.useEffect(() => {
     if (!isAdmin) return;
-    void loadInvitations();
+    const controller = new AbortController();
+    void loadInvitations(controller.signal);
+    return () => controller.abort();
   }, [isAdmin, loadInvitations]);
 
   if (user && user.role !== "admin") {
@@ -374,8 +399,8 @@ export default function TeamSettingsPage() {
                 name="member_search"
                 type="search"
                 placeholder="Search by name or email"
-                value={memberSearch}
-                onChange={(e) => setMemberSearch(e.target.value)}
+                value={memberSearchInput}
+                onChange={(e) => setMemberSearchInput(e.target.value)}
               />
             </FormField>
 

@@ -99,6 +99,7 @@ export default function AnalyticsPage() {
   );
   const [jobsSearchInput, setJobsSearchInput] = React.useState("");
   const [jobsSearch, setJobsSearch] = React.useState("");
+  const jobsSearchRef = React.useRef("");
   const [refreshKey, setRefreshKey] = React.useState(0);
 
   // Independent widget states so partial failure never hides working analytics
@@ -129,7 +130,10 @@ export default function AnalyticsPage() {
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
-      setJobsSearch(jobsSearchInput.trim());
+      const next = jobsSearchInput.trim();
+      if (next === jobsSearchRef.current) return;
+      jobsSearchRef.current = next;
+      setJobsSearch(next);
       setJobsPage(1);
     }, 200);
     return () => window.clearTimeout(timer);
