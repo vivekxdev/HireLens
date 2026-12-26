@@ -49,6 +49,38 @@ def verify_email(client, email: str) -> dict[str, str]:
     return response.json()
 
 
+REGISTER_GENERIC_MESSAGE = (
+    "Check your email for a verification code if this address is eligible to register."
+)
+
+
+def fetch_user_dict(client, email: str) -> dict:
+    from sqlalchemy import select
+
+    from app.db.session import get_db
+    from app.models import User
+
+    override = client.app.dependency_overrides[get_db]
+    gen = override()
+    db = next(gen)
+    try:
+        user = db.scalar(select(User).where(User.email == email.strip().lower()))
+        assert user is not None, f"User not found for {email}"
+        return {
+            "id": str(user.id),
+            "org_id": str(user.org_id),
+            "email": user.email,
+            "first_name": user.first_name,
+            "role": user.role,
+            "created_at": user.created_at.isoformat(),
+        }
+    finally:
+        try:
+            next(gen)
+        except StopIteration:
+            pass
+
+
 def register_and_verify(
     client,
     *,
@@ -64,6 +96,7 @@ def register_and_verify(
             "organization_name": organization_name,
         },
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert response.json() == {"message": REGISTER_GENERIC_MESSAGE}
     verify_email(client, email)
-    return response.json()
+    return fetch_user_dict(client, email)

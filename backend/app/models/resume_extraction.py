@@ -63,6 +63,11 @@ class ResumeExtraction(Base):
             name="uq_resume_extractions_resume_attempt",
         ),
         Index("ix_resume_extractions_resume_created", "resume_id", "created_at"),
+        Index(
+            "ix_resume_extractions_structured_data_gin",
+            "structured_data",
+            postgresql_using="gin",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

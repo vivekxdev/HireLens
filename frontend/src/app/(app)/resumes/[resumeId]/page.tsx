@@ -2,12 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Briefcase,
+  Download,
   FileText,
   RefreshCw,
+  RotateCcw,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { ResumeProfileView } from "@/components/resumes/resume-profile";
@@ -23,6 +26,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -30,7 +34,9 @@ import {
 } from "@/components/ui";
 import { ApiError, getReadableErrorMessage } from "@/lib/api/errors";
 import { candidatesApi, resumesApi } from "@/lib/api/services";
+import { useAuth } from "@/lib/auth/auth-context";
 import { getJobStatusMeta } from "@/lib/jobs/labels";
+import { triggerResumeDownload } from "@/lib/resumes/download";
 import {
   EXTRACTION_STATUS_META,
   formatDurationMs,
@@ -84,6 +90,9 @@ function extractionMessage(extraction: ResumeExtractionRead): string {
 
 export default function ResumeDetailsPage() {
   const params = useParams<{ resumeId: string }>();
+  const router = useRouter();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const resumeId = typeof params.resumeId === "string" ? params.resumeId : "";
 
   const [resume, setResume] = React.useState<ResumeDetail | null>(null);
@@ -105,6 +114,15 @@ export default function ResumeDetailsPage() {
   const [pollError, setPollError] = React.useState<string | null>(null);
   const [isPolling, setIsPolling] = React.useState(false);
   const [refreshKey, setRefreshKey] = React.useState(0);
+  const [isDownloading, setIsDownloading] = React.useState(false);
+  const [isRetrying, setIsRetrying] = React.useState(false);
+  const [actionMessage, setActionMessage] = React.useState<{
+    variant: "success" | "info" | "danger";
+    text: string;
+  } | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const hasLoadedRef = React.useRef(false);
 
   const loadDetail = React.useCallback(
@@ -261,6 +279,82 @@ export default function ResumeDetailsPage() {
     setRefreshKey((key) => key + 1);
   }
 
+  async function handleDownload() {
+    if (!resume) return;
+    setActionMessage(null);
+    setIsDownloading(true);
+    try {
+      await triggerResumeDownload(resume.id, resume.original_filename);
+    } catch (err) {
+      setActionMessage({
+        variant: "danger",
+        text: getReadableErrorMessage(err, "Unable to download resume file."),
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  }
+
+  async function handleRetryExtraction() {
+    if (!resume) return;
+    setActionMessage(null);
+    setIsRetrying(true);
+    try {
+      const response = await resumesApi.retryExtraction(resume.id);
+      if (response.status === "already_completed") {
+        setActionMessage({
+          variant: "info",
+          text: "AI extraction is already completed for this resume.",
+        });
+      } else if (response.status === "already_processing") {
+        setActionMessage({
+          variant: "info",
+          text: "AI extraction is already running for this resume.",
+        });
+      } else {
+        setActionMessage({
+          variant: "success",
+          text: "AI extraction has been queued. Status will update automatically.",
+        });
+      }
+      triggerRefresh();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 503) {
+        setActionMessage({
+          variant: "danger",
+          text: getReadableErrorMessage(
+            err,
+            "AI extraction is currently unavailable or not configured."
+          ),
+        });
+      } else {
+        setActionMessage({
+          variant: "danger",
+          text: getReadableErrorMessage(err, "Unable to retry AI extraction."),
+        });
+      }
+    } finally {
+      setIsRetrying(false);
+    }
+  }
+
+  async function confirmDeleteResume() {
+    if (!resume) return;
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await resumesApi.remove(resume.id);
+      setDeleteDialogOpen(false);
+      router.replace("/resumes");
+    } catch (err) {
+      setDeleteError(
+        getReadableErrorMessage(err, "Unable to delete this resume.")
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   const breadcrumbItems = [
     { label: "Resumes", href: "/resumes" },
     resume
@@ -388,6 +482,47 @@ export default function ResumeDetailsPage() {
             <Button
               variant="outline"
               size="sm"
+              isLoading={isDownloading}
+              onClick={() => void handleDownload()}
+              leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              Download PDF
+            </Button>
+            {resume.processing_status === "completed" &&
+            extraction?.extraction_status !== "completed" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={isRetrying}
+                disabled={processingActive || extractionActive || isRetrying}
+                onClick={() => void handleRetryExtraction()}
+                leftIcon={
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                }
+              >
+                {extractionActive
+                  ? "Extracting..."
+                  : isRetrying
+                    ? "Queueing..."
+                    : "Retry extraction"}
+              </Button>
+            ) : null}
+            {isAdmin ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteDialogOpen(true);
+                }}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                Delete
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
               onClick={triggerRefresh}
               disabled={isLoading || isRefreshing}
               leftIcon={
@@ -409,6 +544,15 @@ export default function ResumeDetailsPage() {
           </>
         }
       />
+
+      {actionMessage ? (
+        <Alert
+          variant={actionMessage.variant}
+          onDismiss={() => setActionMessage(null)}
+        >
+          {actionMessage.text}
+        </Alert>
+      ) : null}
 
       {pollError ? (
         <Alert variant="warning" title="Status refresh failed">
@@ -757,6 +901,21 @@ export default function ResumeDetailsPage() {
           </Card>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onCancel={() => {
+          setDeleteDialogOpen(false);
+          setDeleteError(null);
+        }}
+        title="Delete resume?"
+        description={`This permanently deletes "${resume.original_filename}" and its extraction history. The associated candidate and job will be preserved.`}
+        confirmLabel="Delete resume"
+        variant="danger"
+        isLoading={isDeleting}
+        error={deleteError}
+        onConfirm={() => void confirmDeleteResume()}
+      />
     </div>
   );
 }

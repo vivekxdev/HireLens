@@ -5,6 +5,7 @@ import { CalendarPlus, Save } from "lucide-react";
 import {
   Alert,
   Button,
+  ConfirmDialog,
   Dialog,
   FormField,
   Input,
@@ -87,8 +88,29 @@ export function ScheduleInterviewDialog({
     string | null
   >(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [interviewerNotice, setInterviewerNotice] = React.useState<
+    string | null
+  >(null);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const submittingRef = React.useRef(false);
+  const wasOpenRef = React.useRef(false);
+  const initializedKeyRef = React.useRef<string | null>(null);
+  const initialSnapshotRef = React.useRef<string>("");
+
+  const currentSnapshot = JSON.stringify({
+    title,
+    jobId,
+    candidateId,
+    interviewRound,
+    interviewType,
+    scheduledLocal,
+    durationMinutes,
+    interviewerId,
+    locationOrLink,
+    notes,
+  });
+  const isDirty = open && currentSnapshot !== initialSnapshotRef.current;
 
   React.useEffect(() => {
     if (!open || isEditing) return;
@@ -108,35 +130,106 @@ export function ScheduleInterviewDialog({
   }, [open, isEditing]);
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      initializedKeyRef.current = null;
+      setDiscardConfirmOpen(false);
+      setInterviewerNotice(null);
+      return;
+    }
+
+    const sessionKey = editingInterview
+      ? `edit:${editingInterview.id}`
+      : `new:${defaultJobId}:${defaultCandidateId}`;
+    if (wasOpenRef.current && initializedKeyRef.current === sessionKey) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    initializedKeyRef.current = sessionKey;
     setError(null);
+    setInterviewerNotice(null);
+    setDiscardConfirmOpen(false);
     setSelectedTemplateId("");
     setAppliedTemplateName(null);
     submittingRef.current = false;
+
     if (editingInterview) {
+      const nextScheduled = toDatetimeLocalValue(editingInterview.scheduled_at);
+      const nextDuration = String(editingInterview.duration_minutes);
+      const nextInterviewer = editingInterview.interviewer_user_id ?? "";
+      const nextLocation = editingInterview.location_or_link ?? "";
+      const nextNotes = editingInterview.notes ?? "";
       setTitle(editingInterview.title);
       setJobId(editingInterview.job_id);
       setCandidateId(editingInterview.candidate_id);
       setInterviewRound(editingInterview.interview_round);
       setInterviewType(editingInterview.interview_type);
-      setScheduledLocal(toDatetimeLocalValue(editingInterview.scheduled_at));
-      setDurationMinutes(String(editingInterview.duration_minutes));
-      setInterviewerId(editingInterview.interviewer_user_id ?? "");
-      setLocationOrLink(editingInterview.location_or_link ?? "");
-      setNotes(editingInterview.notes ?? "");
+      setScheduledLocal(nextScheduled);
+      setDurationMinutes(nextDuration);
+      setInterviewerId(nextInterviewer);
+      setLocationOrLink(nextLocation);
+      setNotes(nextNotes);
+      initialSnapshotRef.current = JSON.stringify({
+        title: editingInterview.title,
+        jobId: editingInterview.job_id,
+        candidateId: editingInterview.candidate_id,
+        interviewRound: editingInterview.interview_round,
+        interviewType: editingInterview.interview_type,
+        scheduledLocal: nextScheduled,
+        durationMinutes: nextDuration,
+        interviewerId: nextInterviewer,
+        locationOrLink: nextLocation,
+        notes: nextNotes,
+      });
     } else {
+      const nextScheduled = defaultFutureDatetime();
+      const nextInterviewer = members[0]?.id ?? "";
       setTitle("");
       setJobId(defaultJobId);
       setCandidateId(defaultCandidateId);
       setInterviewRound("screening");
       setInterviewType("video");
-      setScheduledLocal(defaultFutureDatetime());
+      setScheduledLocal(nextScheduled);
       setDurationMinutes("60");
-      setInterviewerId(members[0]?.id ?? "");
+      setInterviewerId(nextInterviewer);
       setLocationOrLink("");
       setNotes("");
+      initialSnapshotRef.current = JSON.stringify({
+        title: "",
+        jobId: defaultJobId,
+        candidateId: defaultCandidateId,
+        interviewRound: "screening",
+        interviewType: "video",
+        scheduledLocal: nextScheduled,
+        durationMinutes: "60",
+        interviewerId: nextInterviewer,
+        locationOrLink: "",
+        notes: "",
+      });
     }
   }, [open, editingInterview, defaultJobId, defaultCandidateId, members]);
+
+  // Preserve valid selected interviewer; clear and inform only if removed from available members.
+  React.useEffect(() => {
+    if (!open || !interviewerId || members.length === 0) return;
+    const stillValid = members.some((member) => member.id === interviewerId);
+    if (!stillValid) {
+      setInterviewerId("");
+      setInterviewerNotice(
+        "The previously selected interviewer is no longer available. Choose another interviewer or leave default."
+      );
+    }
+  }, [open, interviewerId, members]);
+
+  function requestClose() {
+    if (isSubmitting) return;
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    onClose();
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,6 +261,18 @@ export function ScheduleInterviewDialog({
       durationNum > 480
     ) {
       setError("Duration must be between 15 and 480 minutes.");
+      return;
+    }
+
+    if (
+      interviewerId &&
+      members.length > 0 &&
+      !members.some((member) => member.id === interviewerId)
+    ) {
+      setInterviewerId("");
+      setError(
+        "The selected interviewer is no longer available. Please select a valid interviewer."
+      );
       return;
     }
 
@@ -211,6 +316,7 @@ export function ScheduleInterviewDialog({
         });
       }
       onSaved(saved);
+      setDiscardConfirmOpen(false);
       onClose();
     } catch (err) {
       setError(
@@ -228,11 +334,10 @@ export function ScheduleInterviewDialog({
   }
 
   return (
+    <>
     <Dialog
       open={open}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
+      onClose={requestClose}
       disableClose={isSubmitting}
       size="lg"
       title={isEditing ? "Reschedule / edit interview" : "Schedule interview"}
@@ -246,7 +351,7 @@ export function ScheduleInterviewDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={isSubmitting}
           >
             Cancel
@@ -283,6 +388,7 @@ export function ScheduleInterviewDialog({
         <FormField label="Interview title" htmlFor="interview-title" required>
           <Input
             id="interview-title"
+            name="title"
             value={title}
             maxLength={200}
             placeholder="e.g. Technical Deep Dive — Backend"
@@ -296,6 +402,7 @@ export function ScheduleInterviewDialog({
             <FormField label="Job" htmlFor="interview-job" required>
               <Select
                 id="interview-job"
+                name="job_id"
                 value={jobId}
                 onChange={(event) => setJobId(event.target.value)}
                 disabled={isSubmitting || Boolean(defaultJobId)}
@@ -312,6 +419,7 @@ export function ScheduleInterviewDialog({
             <FormField label="Candidate" htmlFor="interview-candidate" required>
               <Select
                 id="interview-candidate"
+                name="candidate_id"
                 value={candidateId}
                 onChange={(event) => setCandidateId(event.target.value)}
                 disabled={isSubmitting || Boolean(defaultCandidateId)}
@@ -332,6 +440,7 @@ export function ScheduleInterviewDialog({
           <FormField label="Interview round" htmlFor="interview-round" required>
             <Select
               id="interview-round"
+              name="interview_round"
               value={interviewRound}
               onChange={(event) =>
                 setInterviewRound(event.target.value as InterviewRound)
@@ -349,6 +458,7 @@ export function ScheduleInterviewDialog({
           <FormField label="Interview type" htmlFor="interview-type" required>
             <Select
               id="interview-type"
+              name="interview_type"
               value={interviewType}
               onChange={(event) =>
                 setInterviewType(event.target.value as InterviewType)
@@ -373,6 +483,7 @@ export function ScheduleInterviewDialog({
           >
             <Input
               id="interview-datetime"
+              name="scheduled_at"
               type="datetime-local"
               value={scheduledLocal}
               onChange={(event) => setScheduledLocal(event.target.value)}
@@ -387,6 +498,7 @@ export function ScheduleInterviewDialog({
           >
             <Input
               id="interview-duration"
+              name="duration_minutes"
               type="number"
               min={15}
               max={480}
@@ -398,11 +510,19 @@ export function ScheduleInterviewDialog({
           </FormField>
         </div>
 
-        <FormField label="Interviewer" htmlFor="interview-interviewer">
+        <FormField
+          label="Interviewer"
+          htmlFor="interview-interviewer"
+          hint={interviewerNotice ?? undefined}
+        >
           <Select
             id="interview-interviewer"
+            name="interviewer_user_id"
             value={interviewerId}
-            onChange={(event) => setInterviewerId(event.target.value)}
+            onChange={(event) => {
+              setInterviewerId(event.target.value);
+              if (interviewerNotice) setInterviewerNotice(null);
+            }}
             disabled={isSubmitting}
           >
             <option value="">Assign to me (default)</option>
@@ -421,6 +541,7 @@ export function ScheduleInterviewDialog({
         >
           <Input
             id="interview-location"
+            name="location_or_link"
             value={locationOrLink}
             maxLength={500}
             placeholder="https://meet.example.com/... or Room 4B"
@@ -440,6 +561,7 @@ export function ScheduleInterviewDialog({
             <div className="flex flex-col gap-2 sm:flex-row">
               <Select
                 id="interview-template-select"
+                name="interview_template_id"
                 value={selectedTemplateId}
                 onChange={(event) => setSelectedTemplateId(event.target.value)}
                 disabled={isSubmitting}
@@ -490,6 +612,7 @@ export function ScheduleInterviewDialog({
         >
           <Textarea
             id="interview-notes"
+            name="notes"
             value={notes}
             maxLength={2000}
             rows={3}
@@ -500,5 +623,19 @@ export function ScheduleInterviewDialog({
         </FormField>
       </form>
     </Dialog>
+    <ConfirmDialog
+      open={discardConfirmOpen}
+      title="Discard unsaved changes?"
+      description="Your interview details haven't been saved yet. Closing now will discard them."
+      confirmLabel="Discard changes"
+      cancelLabel="Keep editing"
+      variant="danger"
+      onCancel={() => setDiscardConfirmOpen(false)}
+      onConfirm={() => {
+        setDiscardConfirmOpen(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

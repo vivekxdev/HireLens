@@ -1,3 +1,4 @@
+from app.models.audit_log import AuditLog
 from app.models.auth_otp import AuthOtp
 from app.models.auth_rate_limit import AuthRateLimit
 from app.models.candidate import Candidate
@@ -11,12 +12,14 @@ from app.models.notification import Notification
 from app.models.organization import Organization
 from app.models.resume import Resume
 from app.models.resume_extraction import ResumeExtraction
+from app.models.team_invitation import TeamInvitation
 from app.models.template import Template
 from app.models.upload_batch import UploadBatch
 from app.models.user import User
 from app.models.user_session import UserSession
 
 __all__ = [
+    "AuditLog",
     "AuthOtp",
     "AuthRateLimit",
     "Candidate",
@@ -30,6 +33,7 @@ __all__ = [
     "Organization",
     "Resume",
     "ResumeExtraction",
+    "TeamInvitation",
     "Template",
     "UploadBatch",
     "User",

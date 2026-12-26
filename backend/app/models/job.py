@@ -9,6 +9,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -65,6 +66,13 @@ class Job(Base):
         CheckConstraint(
             "jsonb_typeof(required_certifications) = 'array'",
             name="required_certifications_is_array",
+        ),
+        Index(
+            "ix_jobs_org_archived_status_created",
+            "org_id",
+            "archived_at",
+            "status",
+            "created_at",
         ),
     )
 

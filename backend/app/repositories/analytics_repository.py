@@ -15,6 +15,7 @@ from app.models import (
     Job,
     Resume,
 )
+from app.repositories._like import escape_like
 
 
 def _pct(numerator: int, denominator: int) -> float | None:
@@ -385,10 +386,15 @@ class AnalyticsRepository:
         if status:
             job_filters.append(Job.status == status)
         if search:
-            pattern = f"%{search.strip()}%"
-            job_filters.append(
-                or_(Job.title.ilike(pattern), Job.department.ilike(pattern))
-            )
+            escaped = escape_like(search)
+            if escaped:
+                pattern = f"%{escaped}%"
+                job_filters.append(
+                    or_(
+                        Job.title.ilike(pattern, escape="\\"),
+                        Job.department.ilike(pattern, escape="\\"),
+                    )
+                )
         if date_from is not None:
             job_filters.append(Job.created_at >= date_from)
         if date_to is not None:

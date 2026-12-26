@@ -7,6 +7,7 @@ from sqlalchemy import func
 from app.models import Job, JobRequirement, User
 from app.repositories.job_repository import JobRepository
 from app.schemas.job import JobCreate, JobSkillInput, JobStatus, JobUpdate
+from app.services.audit_service import record_audit_log
 from app.services.notification_service import (
     emit_notifications_in_tx,
     get_org_admin_ids,
@@ -63,6 +64,15 @@ class JobService:
             related_entity_id=job.id,
             action_url=f"/jobs/{job.id}",
             dedupe_key=f"job:{job.id}:created",
+        )
+        record_audit_log(
+            self._repository.session,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="job.created",
+            entity_type="job",
+            entity_id=job.id,
+            metadata={"status": job.status},
         )
         self._commit()
         return self._get_active_or_raise(job.id, current_user.org_id)
@@ -183,6 +193,15 @@ class JobService:
                 action_url=f"/jobs/{job.id}",
                 dedupe_key=None,
             )
+        record_audit_log(
+            self._repository.session,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="job.updated",
+            entity_type="job",
+            entity_id=job.id,
+            metadata={"fields": sorted(fields), "status": job.status},
+        )
         self._commit()
         return self._get_active_or_raise(job_id, current_user.org_id)
 
@@ -211,6 +230,14 @@ class JobService:
             related_entity_id=job.id,
             action_url="/jobs?status=open",
             dedupe_key=f"job:{job.id}:archived",
+        )
+        record_audit_log(
+            self._repository.session,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="job.archived",
+            entity_type="job",
+            entity_id=job.id,
         )
         self._commit()
 

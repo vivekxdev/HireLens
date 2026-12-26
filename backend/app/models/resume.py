@@ -58,6 +58,7 @@ class Resume(Base):
         ),
         UniqueConstraint("storage_key", name="uq_resumes_storage_key"),
         Index("ix_resumes_job_id_processing_status", "job_id", "processing_status"),
+        Index("ix_resumes_org_candidate", "org_id", "candidate_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

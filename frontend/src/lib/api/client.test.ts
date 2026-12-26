@@ -120,4 +120,85 @@ describe("apiRequest", () => {
       isNetworkError: true,
     });
   });
+
+  it("throws a clear timeout ApiError when a request exceeds timeoutMs", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    await expect(
+      apiRequest("/health", { token: null, timeoutMs: 15 })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 0,
+      isNetworkError: true,
+      message: expect.stringMatching(/timed out/i),
+    });
+  });
+
+  it("rethrows caller AbortError without converting it to a timeout error", async () => {
+    const controller = new AbortController();
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const pending = apiRequest("/health", {
+      token: null,
+      timeoutMs: 5000,
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("rejects non-http(s) API base URLs", async () => {
+    const previous = process.env.NEXT_PUBLIC_API_BASE_URL;
+    process.env.NEXT_PUBLIC_API_BASE_URL = "ftp://api.hirelens.invalid";
+    try {
+      await expect(apiRequest("/health", { token: null })).rejects.toMatchObject({
+        status: 0,
+        isNetworkError: true,
+        message: expect.stringMatching(/Invalid API base URL configuration/i),
+      });
+    } finally {
+      if (previous === undefined) {
+        delete process.env.NEXT_PUBLIC_API_BASE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_API_BASE_URL = previous;
+      }
+    }
+  });
+
+  it("throws an ApiError on malformed JSON for 2xx responses", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("{not-json", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    await expect(apiRequest("/api/v1/jobs", { token: null })).rejects.toMatchObject({
+      name: "ApiError",
+      status: 200,
+      message: expect.stringMatching(/invalid JSON/i),
+    });
+  });
+
+  it("surfaces HTTP 5xx server errors cleanly", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ detail: "Internal server error" }, 500)
+    );
+    await expect(apiRequest("/api/v1/jobs", { token: null })).rejects.toMatchObject({
+      name: "ApiError",
+      status: 500,
+      message: "Internal server error",
+    });
+  });
 });

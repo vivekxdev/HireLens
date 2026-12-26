@@ -13,6 +13,7 @@ from app.schemas.interview import (
     InterviewStatusUpdate,
     InterviewUpdate,
 )
+from app.services.audit_service import record_audit_log
 from app.services.notification_service import emit_notifications_in_tx
 
 ALLOWED_INTERVIEW_TRANSITIONS: dict[str, frozenset[str]] = {
@@ -107,6 +108,19 @@ class InterviewService:
             related_entity_id=interview.id,
             action_url="/interviews",
             dedupe_key=f"interview:{interview.id}:scheduled",
+        )
+        record_audit_log(
+            self.repository.db,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="interview.created",
+            entity_type="interview",
+            entity_id=interview.id,
+            metadata={
+                "candidate_id": candidate.id,
+                "job_id": job.id,
+                "round": interview.interview_round,
+            },
         )
         try:
             self.repository.db.commit()
@@ -280,6 +294,15 @@ class InterviewService:
                 ),
             )
 
+        record_audit_log(
+            self.repository.db,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="interview.updated",
+            entity_type="interview",
+            entity_id=interview.id,
+            metadata={"schedule_changed": schedule_changed},
+        )
         return self.repository.save(interview)
 
     def cancel_interview(
@@ -360,6 +383,15 @@ class InterviewService:
                 dedupe_key=f"interview:{interview.id}:status:{payload.status}",
             )
 
+        record_audit_log(
+            self.repository.db,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="interview.status_updated",
+            entity_type="interview",
+            entity_id=interview.id,
+            metadata={"status": payload.status},
+        )
         return self.repository.save(interview)
 
     def submit_feedback(

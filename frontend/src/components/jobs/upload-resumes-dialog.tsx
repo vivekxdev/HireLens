@@ -426,6 +426,7 @@ export function UploadResumesDialog({
                 >
                   <Select
                     id={selectId}
+                    name="job_id"
                     value={selectedJobId}
                     onChange={(event) => {
                       setSelectedJobId(event.target.value);
@@ -501,6 +502,7 @@ export function UploadResumesDialog({
                 <input
                   ref={inputRef}
                   id={inputId}
+                  name="files"
                   type="file"
                   multiple
                   accept=".pdf,application/pdf"

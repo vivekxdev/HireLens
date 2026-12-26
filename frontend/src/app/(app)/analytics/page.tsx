@@ -328,9 +328,14 @@ export default function AnalyticsPage() {
 
           {preset === "custom" ? (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <label className="flex items-center gap-1.5 text-text-secondary">
+              <label
+                htmlFor="analytics-date-from"
+                className="flex items-center gap-1.5 text-text-secondary"
+              >
                 From
                 <Input
+                  id="analytics-date-from"
+                  name="date_from"
                   type="date"
                   aria-label="Start date"
                   value={customFrom}
@@ -341,9 +346,14 @@ export default function AnalyticsPage() {
                   className="h-9 w-auto text-xs"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-text-secondary">
+              <label
+                htmlFor="analytics-date-to"
+                className="flex items-center gap-1.5 text-text-secondary"
+              >
                 To
                 <Input
+                  id="analytics-date-to"
+                  name="date_to"
                   type="date"
                   aria-label="End date"
                   value={customTo}
@@ -500,6 +510,8 @@ export default function AnalyticsPage() {
                   aria-hidden="true"
                 />
                 <Input
+                  id="analytics-jobs-search"
+                  name="jobs_search"
                   type="search"
                   aria-label="Search job performance"
                   placeholder="Search jobs..."
@@ -509,6 +521,8 @@ export default function AnalyticsPage() {
                 />
               </div>
               <Select
+                id="analytics-jobs-status"
+                name="jobs_status"
                 aria-label="Job status filter"
                 value={jobsStatus}
                 onChange={(e) => {

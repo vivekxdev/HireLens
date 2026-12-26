@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 import uuid
 
+from celery.exceptions import SoftTimeLimitExceeded
+
 from app.ai.providers import is_ai_provider_configured
 from app.ai.services.extraction_service import (
     AIExtractionRetryableError,
@@ -25,6 +27,7 @@ from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
+TIMEOUT_ERROR = "Resume processing timed out"
 _worker_settings = get_settings()
 
 
@@ -36,6 +39,9 @@ def build_resume_service(session) -> ResumeService:
         extractor=PDFExtractionService(
             max_pages=settings.max_resume_pages,
             max_extracted_text_chars=settings.max_extracted_text_chars,
+            max_file_size_bytes=settings.max_resume_file_size_bytes,
+            max_decompressed_bytes=settings.max_pdf_decompressed_bytes,
+            max_extraction_seconds=settings.pdf_extraction_timeout_seconds,
         ),
         settings=settings,
     )
@@ -170,6 +176,14 @@ def process_resume_task(self, resume_id: str) -> str:
         if result in {"completed", "already_completed"}:
             _enqueue_ai_extraction_safely(resume_id)
         return result
+    except SoftTimeLimitExceeded:
+        logger.warning(
+            "Resume processing soft time limit exceeded resume_id=%s",
+            resume_id,
+        )
+        return mark_resume_failed_safely(
+            resume_id, error=TIMEOUT_ERROR, claim_token=claim_token
+        )
     except ResumeProcessingRetryableError as exc:
         if self.request.retries >= self.max_retries:
             return mark_resume_failed_safely(

@@ -991,3 +991,94 @@ def test_ai_retry_backoff_is_capped(monkeypatch):
         resume_tasks._ai_retry_countdown(retry_number)
         for retry_number in range(1, 8)
     ] == [2, 4, 8, 10, 10, 10, 10]
+
+
+def test_process_resume_soft_time_limit_fails_without_retrying(monkeypatch):
+    from celery.exceptions import SoftTimeLimitExceeded
+
+    recorded = {}
+
+    def fake_attempt(_resume_id, *, claim_token=None):
+        raise SoftTimeLimitExceeded()
+
+    def fake_mark_failed(resume_id, *, error, claim_token=None):
+        recorded["resume_id"] = resume_id
+        recorded["error"] = error
+        recorded["claim_token"] = claim_token
+        return "failed"
+
+    monkeypatch.setattr(resume_tasks, "process_resume_attempt", fake_attempt)
+    monkeypatch.setattr(resume_tasks, "mark_resume_failed_safely", fake_mark_failed)
+
+    result = resume_tasks.process_resume_task.apply(args=["00000000-0000-0000-0000-000000000001"])
+
+    assert result.status == "SUCCESS"
+    assert result.result == "failed"
+    assert recorded["error"] == resume_tasks.TIMEOUT_ERROR
+    assert recorded["claim_token"] is not None
+
+
+def test_worker_redelivery_stops_after_max_attempts_without_extracting(
+    worker_env, make_pdf, monkeypatch
+):
+    # Simulate repeated hard kills (SIGKILL / OOM) where task_acks_late +
+    # task_reject_on_worker_lost redeliver the same claim_token after 4 attempts.
+    record = worker_env.seed(
+        make_pdf(["Poison pill PDF"]),
+        status="processing",
+        attempts=4,
+        token="same-task-id",
+    )
+
+    extract_called = False
+
+    def fail_if_called(_stream):
+        nonlocal extract_called
+        extract_called = True
+        raise AssertionError("Extractor must not run once max attempts are exceeded")
+
+    with Session(worker_env.engine) as session:
+        service = worker_env.service(session)
+        monkeypatch.setattr(service._extractor, "extract", fail_if_called)
+        result = service.process_resume(
+            record.resume_id, claim_token="same-task-id"
+        )
+
+    assert result == "failed"
+    assert extract_called is False
+    state = worker_env.state(record)
+    assert state.status == "failed"
+    assert state.error == RETRY_EXHAUSTED_ERROR
+    assert state.token is None
+    assert state.failed_files == 1
+    assert state.completed_files == 0
+
+
+def test_stale_claim_reclaim_exceeding_max_attempts_fails_cleanly(
+    worker_env, make_pdf, monkeypatch
+):
+    record = worker_env.seed(
+        make_pdf(["Slow poison PDF"]),
+        status="processing",
+        attempts=4,
+        token="crashed-worker-token",
+        started_at=datetime.now(timezone.utc) - timedelta(seconds=3600),
+    )
+
+    def fail_if_called(_stream):
+        raise AssertionError("Extractor must not run once max attempts are exceeded")
+
+    with Session(worker_env.engine) as session:
+        service = worker_env.service(session)
+        monkeypatch.setattr(service._extractor, "extract", fail_if_called)
+        result = service.process_resume(
+            record.resume_id, claim_token="replacement-worker-token"
+        )
+
+    assert result == "failed"
+    state = worker_env.state(record)
+    assert state.status == "failed"
+    assert state.error == RETRY_EXHAUSTED_ERROR
+    assert state.token is None
+    assert state.failed_files == 1
+    assert state.completed_files == 0

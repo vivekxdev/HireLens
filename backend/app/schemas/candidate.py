@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.ai.schemas.resume_profile import ResumeProfile
 from app.schemas.extraction import ExtractionStatus
@@ -146,6 +146,60 @@ class CandidateListResponse(BaseModel):
     total_pages: int
     has_next: bool
     has_previous: bool
+
+
+class CandidateCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str | None = Field(default=None, max_length=255)
+    email: str | None = Field(default=None, max_length=320)
+    phone: str | None = Field(default=None, max_length=50)
+
+    @field_validator("full_name", "email", "phone", mode="before")
+    @classmethod
+    def _clean_optional_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def _validate_optional_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        lowered = value.lower()
+        local, sep, domain = lowered.partition("@")
+        if not sep or not local or not domain or "." not in domain or " " in lowered:
+            raise ValueError("Invalid email address")
+        return lowered
+
+
+class CandidateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str | None = Field(default=None, max_length=255)
+    email: str | None = Field(default=None, max_length=320)
+    phone: str | None = Field(default=None, max_length=50)
+
+    @field_validator("full_name", "email", "phone", mode="before")
+    @classmethod
+    def _clean_optional_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def _validate_optional_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        lowered = value.lower()
+        local, sep, domain = lowered.partition("@")
+        if not sep or not local or not domain or "." not in domain or " " in lowered:
+            raise ValueError("Invalid email address")
+        return lowered
 
 
 class CandidateResumeExtractionRead(BaseModel):

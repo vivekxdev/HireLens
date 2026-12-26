@@ -133,7 +133,8 @@ export function RecruitmentTrendsChart({
             <div className="overflow-x-auto pb-2">
               <div
                 role="img"
-                aria-label="Recruitment trends bar chart"
+                aria-label={`Recruitment trends bar chart across ${merged.length} ${merged.length === 1 ? "period" : "periods"}`}
+                aria-describedby="recruitment-trends-summary"
                 className="flex min-w-max items-end gap-4 border-b border-border-subtle pt-4"
               >
                 {merged.map((row) => (
@@ -141,7 +142,7 @@ export function RecruitmentTrendsChart({
                     key={row.period}
                     className="flex w-20 shrink-0 flex-col items-center gap-2"
                   >
-                    <div className="flex h-40 w-full items-end justify-center gap-1.5">
+                    <div className="flex h-40 w-full items-end justify-center gap-1.5" aria-hidden="true">
                       <div
                         title={`Candidates: ${row.candidates}`}
                         className="w-4 rounded-t bg-brand-600 transition-[height] duration-300"
@@ -171,6 +172,27 @@ export function RecruitmentTrendsChart({
                 ))}
               </div>
             </div>
+            <table id="recruitment-trends-summary" className="sr-only">
+              <caption>Recruitment trends data summary</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col">Candidates</th>
+                  <th scope="col">Interviews</th>
+                  <th scope="col">Hires</th>
+                </tr>
+              </thead>
+              <tbody>
+                {merged.map((row) => (
+                  <tr key={row.period}>
+                    <th scope="row">{row.period}</th>
+                    <td>{row.candidates}</td>
+                    <td>{row.interviews}</td>
+                    <td>{row.hires}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </CardContent>

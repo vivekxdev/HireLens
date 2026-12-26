@@ -5,6 +5,7 @@ import { Plus, Save } from "lucide-react";
 import {
   Alert,
   Button,
+  ConfirmDialog,
   Dialog,
   FormField,
   Input,
@@ -63,35 +64,67 @@ export function TemplateFormDialog({
   const [durationMinutes, setDurationMinutes] = React.useState("");
 
   const [error, setError] = React.useState<string | null>(null);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const submittingRef = React.useRef(false);
   const contentRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const initialSnapshotRef = React.useRef("");
+
+  const isDirty =
+    open &&
+    JSON.stringify({
+      name,
+      category,
+      description,
+      subject,
+      content,
+      department,
+      requiredSkillsText,
+      interviewRound,
+      durationMinutes,
+    }) !== initialSnapshotRef.current;
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setDiscardConfirmOpen(false);
+      return;
+    }
     setError(null);
+    setDiscardConfirmOpen(false);
     submittingRef.current = false;
 
     if (editingTemplate) {
-      setName(editingTemplate.name);
-      setCategory(editingTemplate.category);
-      setDescription(editingTemplate.description ?? "");
-      setSubject(editingTemplate.subject ?? "");
-      setContent(editingTemplate.content);
-
+      const nextDesc = editingTemplate.description ?? "";
+      const nextSubject = editingTemplate.subject ?? "";
       const jobMeta = getJobTemplateMetadata(editingTemplate.metadata);
-      setDepartment(jobMeta.department);
-      setRequiredSkillsText(jobMeta.requiredSkills.join(", "));
-
+      const nextSkills = jobMeta.requiredSkills.join(", ");
       const interviewMeta = getInterviewTemplateMetadata(
         editingTemplate.metadata
       );
-      setInterviewRound(interviewMeta.interviewRound);
-      setDurationMinutes(
+      const nextDuration =
         interviewMeta.durationMinutes !== null
           ? String(interviewMeta.durationMinutes)
-          : ""
-      );
+          : "";
+      setName(editingTemplate.name);
+      setCategory(editingTemplate.category);
+      setDescription(nextDesc);
+      setSubject(nextSubject);
+      setContent(editingTemplate.content);
+      setDepartment(jobMeta.department);
+      setRequiredSkillsText(nextSkills);
+      setInterviewRound(interviewMeta.interviewRound);
+      setDurationMinutes(nextDuration);
+      initialSnapshotRef.current = JSON.stringify({
+        name: editingTemplate.name,
+        category: editingTemplate.category,
+        description: nextDesc,
+        subject: nextSubject,
+        content: editingTemplate.content,
+        department: jobMeta.department,
+        requiredSkillsText: nextSkills,
+        interviewRound: interviewMeta.interviewRound,
+        durationMinutes: nextDuration,
+      });
     } else {
       setName("");
       setCategory(defaultCategory);
@@ -102,8 +135,28 @@ export function TemplateFormDialog({
       setRequiredSkillsText("");
       setInterviewRound("");
       setDurationMinutes("");
+      initialSnapshotRef.current = JSON.stringify({
+        name: "",
+        category: defaultCategory,
+        description: "",
+        subject: "",
+        content: "",
+        department: "",
+        requiredSkillsText: "",
+        interviewRound: "",
+        durationMinutes: "",
+      });
     }
   }, [open, editingTemplate, defaultCategory]);
+
+  function requestClose() {
+    if (isSubmitting) return;
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    onClose();
+  }
 
   const detectedPlaceholders = React.useMemo(() => {
     if (category !== "email") return [];
@@ -257,6 +310,7 @@ export function TemplateFormDialog({
         });
       }
       onSaved(saved);
+      setDiscardConfirmOpen(false);
       onClose();
     } catch (err) {
       setError(
@@ -274,11 +328,10 @@ export function TemplateFormDialog({
   }
 
   return (
+    <>
     <Dialog
       open={open}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
+      onClose={requestClose}
       disableClose={isSubmitting}
       size="lg"
       title={isEditing ? "Edit template" : "Create template"}
@@ -330,6 +383,7 @@ export function TemplateFormDialog({
           <FormField label="Template name" htmlFor="template-name" required>
             <Input
               id="template-name"
+              name="name"
               value={name}
               maxLength={200}
               placeholder={
@@ -347,6 +401,7 @@ export function TemplateFormDialog({
           <FormField label="Category" htmlFor="template-category" required>
             <Select
               id="template-category"
+              name="category"
               value={category}
               onChange={(event) =>
                 setCategory(event.target.value as TemplateCategory)
@@ -369,6 +424,7 @@ export function TemplateFormDialog({
         >
           <Input
             id="template-description"
+            name="description"
             value={description}
             maxLength={500}
             placeholder="When should recruiters use this template?"
@@ -381,6 +437,7 @@ export function TemplateFormDialog({
           <FormField label="Email subject" htmlFor="template-subject" required>
             <Input
               id="template-subject"
+              name="subject"
               value={subject}
               maxLength={255}
               placeholder="e.g. Interview invitation for {{job_title}}"
@@ -399,6 +456,7 @@ export function TemplateFormDialog({
             >
               <Input
                 id="template-department"
+                name="department"
                 value={department}
                 maxLength={100}
                 placeholder="e.g. Engineering"
@@ -414,6 +472,7 @@ export function TemplateFormDialog({
             >
               <Input
                 id="template-required-skills"
+                name="required_skills"
                 value={requiredSkillsText}
                 placeholder="e.g. Python, FastAPI, PostgreSQL"
                 onChange={(event) => setRequiredSkillsText(event.target.value)}
@@ -432,6 +491,7 @@ export function TemplateFormDialog({
             >
               <Select
                 id="template-interview-round"
+                name="interview_round"
                 value={interviewRound}
                 onChange={(event) =>
                   setInterviewRound(event.target.value as InterviewRound | "")
@@ -454,6 +514,7 @@ export function TemplateFormDialog({
             >
               <Input
                 id="template-duration"
+                name="duration_minutes"
                 type="number"
                 min={15}
                 max={480}
@@ -488,6 +549,7 @@ export function TemplateFormDialog({
           <Textarea
             ref={contentRef}
             id="template-content"
+            name="content"
             value={content}
             maxLength={20000}
             rows={7}
@@ -532,5 +594,19 @@ export function TemplateFormDialog({
         ) : null}
       </form>
     </Dialog>
+    <ConfirmDialog
+      open={discardConfirmOpen}
+      title="Discard unsaved changes?"
+      description="Your template changes haven't been saved yet. Closing now will discard them."
+      confirmLabel="Discard changes"
+      cancelLabel="Keep editing"
+      variant="danger"
+      onCancel={() => setDiscardConfirmOpen(false)}
+      onConfirm={() => {
+        setDiscardConfirmOpen(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

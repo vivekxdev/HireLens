@@ -132,12 +132,13 @@ describe("AppShell, Sidebar, and Header", () => {
     window.localStorage.clear();
   });
 
-  it("renders all required sections and links for admins and hides Team Management for recruiters", () => {
+  it("renders all required sections and links for admins and hides Team Management for recruiters", async () => {
     const { rerender } = render(
       <AppShell>
         <div>Page body</div>
       </AppShell>
     );
+    await screen.findByText("Acme Recruiting");
 
     const nav = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(within(nav).getByText("Workspace")).toBeInTheDocument();
@@ -175,6 +176,7 @@ describe("AppShell, Sidebar, and Header", () => {
         { name: /Team Management/i }
       )
     ).not.toBeInTheDocument();
+    await screen.findByText("Acme Recruiting");
   });
 
   it("supports collapsing the desktop sidebar and persists state", async () => {
@@ -305,13 +307,14 @@ describe("AppShell, Sidebar, and Header", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not break AppShell when unread-count API fails", () => {
+  it("does not break AppShell when unread-count API fails", async () => {
     unreadCountMock.mockRejectedValueOnce(new Error("Offline"));
     render(
       <AppShell>
         <div>Still usable</div>
       </AppShell>
     );
+    await screen.findByText("Acme Recruiting");
     expect(screen.getByText("Still usable")).toBeInTheDocument();
     expect(
       screen.queryByTestId("sidebar-notifications-badge")
@@ -340,12 +343,13 @@ describe("AppShell, Sidebar, and Header", () => {
     expect(screen.queryByText(mockAdminUser.org_id)).not.toBeInTheDocument();
   });
 
-  it("shows user first name and uppercase avatar initial in sidebar footer without Admin label", () => {
+  it("shows user first name and uppercase avatar initial in sidebar footer without Admin label", async () => {
     const { unmount } = render(
       <AppShell>
         <div>Content</div>
       </AppShell>
     );
+    await screen.findByText("Acme Recruiting");
     const sidebar = document.querySelector("aside");
     expect(sidebar).not.toBeNull();
     expect(within(sidebar as HTMLElement).getByText("Maya")).toBeInTheDocument();
@@ -367,10 +371,50 @@ describe("AppShell, Sidebar, and Header", () => {
         <div>No name</div>
       </AppShell>
     );
+    await screen.findByText("Acme Recruiting");
     const fallbackSidebar = document.querySelector("aside");
     expect(within(fallbackSidebar as HTMLElement).getByTitle("Account")).toBeInTheDocument();
     expect(within(fallbackSidebar as HTMLElement).getByText("U")).toBeInTheDocument();
     expect(within(fallbackSidebar as HTMLElement).queryByText("Admin")).not.toBeInTheDocument();
     expect(within(fallbackSidebar as HTMLElement).queryByText(/undefined|null/i)).not.toBeInTheDocument();
+  });
+
+  it("provides a skip-to-main-content link, locks mobile drawer scroll/focus, and supports account menu keyboard nav", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell>
+        <div>Main area</div>
+      </AppShell>
+    );
+    await screen.findByText("Acme Recruiting");
+
+    const skipLink = screen.getByRole("link", { name: "Skip to main content" });
+    expect(skipLink).toHaveAttribute("href", "#main-content");
+    expect(document.getElementById("main-content")).toBeInTheDocument();
+
+    // Mobile drawer focus move, body scroll lock, and Escape focus restore
+    const openMenuBtn = screen.getByRole("button", {
+      name: "Open navigation menu",
+    });
+    await user.click(openMenuBtn);
+    const closeMenuBtn = screen.getByRole("button", {
+      name: "Close navigation menu",
+    });
+    expect(closeMenuBtn).toHaveFocus();
+    expect(document.body.style.overflow).toBe("hidden");
+    await user.keyboard("{Escape}");
+    expect(document.body.style.overflow).toBe("");
+    expect(openMenuBtn).toHaveFocus();
+
+    // Account menu initial focus, ArrowDown nav, Escape close + focus restore
+    const accountBtn = screen.getByRole("button", { name: "Account menu" });
+    await user.click(accountBtn);
+    const menuItems = screen.getAllByRole("menuitem");
+    expect(menuItems[0]).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(menuItems[1]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "Account menu" })).not.toBeInTheDocument();
+    expect(accountBtn).toHaveFocus();
   });
 });

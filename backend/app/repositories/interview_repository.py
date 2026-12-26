@@ -7,6 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Candidate, Interview, InterviewFeedback, Job, User
+from app.repositories._like import escape_like
 
 
 class InterviewRepository:
@@ -55,7 +56,11 @@ class InterviewRepository:
 
     def create(self, interview: Interview) -> Interview:
         self.db.add(interview)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return self.get_by_id(interview.org_id, interview.id) or interview
 
     def get_by_id(
@@ -125,21 +130,23 @@ class InterviewRepository:
         count_stmt = select(func.count(Interview.id)).where(*filters)
 
         if search:
-            pattern = f"%{search.strip()}%"
-            stmt = stmt.join(Candidate, Interview.candidate_id == Candidate.id).join(
-                Job, Interview.job_id == Job.id
-            )
-            count_stmt = count_stmt.join(
-                Candidate, Interview.candidate_id == Candidate.id
-            ).join(Job, Interview.job_id == Job.id)
-            search_clause = or_(
-                Interview.title.ilike(pattern),
-                Candidate.full_name.ilike(pattern),
-                Candidate.email.ilike(pattern),
-                Job.title.ilike(pattern),
-            )
-            stmt = stmt.where(search_clause)
-            count_stmt = count_stmt.where(search_clause)
+            escaped = escape_like(search)
+            if escaped:
+                pattern = f"%{escaped}%"
+                stmt = stmt.join(Candidate, Interview.candidate_id == Candidate.id).join(
+                    Job, Interview.job_id == Job.id
+                )
+                count_stmt = count_stmt.join(
+                    Candidate, Interview.candidate_id == Candidate.id
+                ).join(Job, Interview.job_id == Job.id)
+                search_clause = or_(
+                    Interview.title.ilike(pattern, escape="\\"),
+                    Candidate.full_name.ilike(pattern, escape="\\"),
+                    Candidate.email.ilike(pattern, escape="\\"),
+                    Job.title.ilike(pattern, escape="\\"),
+                )
+                stmt = stmt.where(search_clause)
+                count_stmt = count_stmt.where(search_clause)
 
         total = self.db.scalar(count_stmt) or 0
 
@@ -169,7 +176,11 @@ class InterviewRepository:
 
     def save(self, interview: Interview) -> Interview:
         self.db.add(interview)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return self.get_by_id(interview.org_id, interview.id) or interview
 
     def list_feedback(
@@ -221,7 +232,11 @@ class InterviewRepository:
         self, feedback: InterviewFeedback
     ) -> InterviewFeedback:
         self.db.add(feedback)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return (
             self.get_feedback_by_id(
                 feedback.org_id, feedback.interview_id, feedback.id

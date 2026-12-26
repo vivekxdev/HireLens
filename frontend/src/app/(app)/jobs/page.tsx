@@ -337,7 +337,7 @@ function JobsPageContent() {
                 id="jobs-department"
                 name="department"
                 type="text"
-                placeholder="Exact department name"
+                placeholder="Department"
                 value={departmentInput}
                 onChange={(event) => setDepartmentInput(event.target.value)}
               />

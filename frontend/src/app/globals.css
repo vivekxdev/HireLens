@@ -39,27 +39,27 @@
   --color-border-focus: #6366f1;
 
   /* -------------------------------------------------------------------------
-   * Text hierarchy
+   * Text hierarchy (WCAG 2.2 AA >= 4.5:1 across white, canvas, subtle, muted)
    * ----------------------------------------------------------------------- */
   --color-text-primary: #0f172a;
   --color-text-body: #334155;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
+  --color-text-secondary: #516075;
+  --color-text-muted: #5f6b7d;
   --color-text-inverse: #ffffff;
 
   /* -------------------------------------------------------------------------
-   * Semantic status colors (Emerald, Amber, Red, Sky)
+   * Semantic status colors (Emerald, Amber, Red, Sky — AA compliant text)
    * ----------------------------------------------------------------------- */
   --color-success-50: #ecfdf5;
   --color-success-200: #a7f3d0;
-  --color-success-600: #059669;
+  --color-success-600: #047857;
   --color-success-700: #047857;
   --color-success-900: #064e3b;
 
   --color-warning-50: #fffbeb;
   --color-warning-200: #fde68a;
   --color-warning-500: #f59e0b;
-  --color-warning-600: #d97706;
+  --color-warning-600: #b45309;
   --color-warning-800: #92400e;
   --color-warning-900: #78350f;
 

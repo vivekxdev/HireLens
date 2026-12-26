@@ -39,9 +39,28 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("@/lib/auth/auth-context", () => ({
+  useAuth: () => ({
+    user: {
+      id: "user-1",
+      org_id: "org-1",
+      email: "admin@example.com",
+      first_name: "Admin",
+      role: "admin",
+      is_active: true,
+      created_at: "2026-12-01T00:00:00Z",
+    },
+    status: "authenticated",
+  }),
+}));
+
 vi.mock("@/lib/api/services", () => ({
   candidatesApi: {
     list: vi.fn(),
+    get: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    archive: vi.fn(),
   },
   jobsApi: {
     list: vi.fn(),

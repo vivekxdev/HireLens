@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Building2, Calendar, Mail, ShieldCheck } from "lucide-react";
 import {
   Alert,
@@ -10,6 +11,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  ConfirmDialog,
   FormField,
   Input,
   PageHeader,
@@ -28,6 +30,7 @@ import {
 const MAX_FIRST_NAME_LENGTH = 100;
 
 export default function ProfilePage() {
+  const router = useRouter();
   const { user, refreshUser } = useAuth();
   const { organizationName, isOrganizationLoading } =
     useWorkspaceOrganization();
@@ -39,10 +42,63 @@ export default function ProfilePage() {
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [pendingHref, setPendingHref] = React.useState<string | null>(null);
+
+  const isDirty = firstNameInput !== (currentFirstName ?? "");
 
   React.useEffect(() => {
     setFirstNameInput(currentFirstName ?? "");
   }, [currentFirstName]);
+
+  React.useEffect(() => {
+    if (!isDirty) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    function handleDocumentClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      if (anchor.hasAttribute("download")) return;
+      const rawHref = anchor.getAttribute("href");
+      if (!rawHref || rawHref.startsWith("#")) return;
+      let nextUrl: URL;
+      try {
+        nextUrl = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (nextUrl.origin !== window.location.origin) return;
+      if (
+        nextUrl.pathname === window.location.pathname &&
+        nextUrl.search === window.location.search
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingHref(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("click", handleDocumentClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("click", handleDocumentClick, true);
+    };
+  }, [isDirty]);
 
   if (!user) return null;
 
@@ -190,6 +246,21 @@ export default function ProfilePage() {
           </dl>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={pendingHref !== null}
+        title="Discard unsaved changes?"
+        description="Your profile changes haven't been saved yet. Leaving this page will discard them."
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        variant="danger"
+        onCancel={() => setPendingHref(null)}
+        onConfirm={() => {
+          const href = pendingHref;
+          setPendingHref(null);
+          if (href) router.push(href);
+        }}
+      />
     </div>
   );
 }

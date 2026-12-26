@@ -6,6 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Template
+from app.repositories._like import escape_like
 
 
 class TemplateRepository:
@@ -14,7 +15,11 @@ class TemplateRepository:
 
     def create(self, template: Template) -> Template:
         self.db.add(template)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return self.get_by_id(template.org_id, template.id) or template
 
     def get_by_id(
@@ -39,14 +44,16 @@ class TemplateRepository:
         if category:
             filters.append(Template.category == category)
         if search:
-            pattern = f"%{search.strip()}%"
-            filters.append(
-                or_(
-                    Template.name.ilike(pattern),
-                    Template.description.ilike(pattern),
-                    Template.content.ilike(pattern),
+            escaped = escape_like(search)
+            if escaped:
+                pattern = f"%{escaped}%"
+                filters.append(
+                    or_(
+                        Template.name.ilike(pattern, escape="\\"),
+                        Template.description.ilike(pattern, escape="\\"),
+                        Template.content.ilike(pattern, escape="\\"),
+                    )
                 )
-            )
 
         total = int(
             self.db.scalar(
@@ -68,9 +75,17 @@ class TemplateRepository:
 
     def save(self, template: Template) -> Template:
         self.db.add(template)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return self.get_by_id(template.org_id, template.id) or template
 
     def delete(self, template: Template) -> None:
         self.db.delete(template)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise

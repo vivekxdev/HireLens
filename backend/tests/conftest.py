@@ -190,7 +190,8 @@ def db_session(test_engine):
     with test_engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE TABLE auth_rate_limits, auth_otps, user_sessions,"
+                "TRUNCATE TABLE audit_logs, team_invitations,"
+                " auth_rate_limits, auth_otps, user_sessions,"
                 " notifications, templates, interview_feedback, interviews,"
                 " candidate_application_history,"
                 " candidate_applications, resumes, upload_batches, candidates,"

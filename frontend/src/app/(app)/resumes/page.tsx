@@ -7,6 +7,7 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  Download,
   FileText,
   FileUp,
   RefreshCw,
@@ -44,6 +45,7 @@ import {
 } from "@/components/ui";
 import { getReadableErrorMessage } from "@/lib/api/errors";
 import { candidatesApi, jobsApi } from "@/lib/api/services";
+import { triggerResumeDownload } from "@/lib/resumes/download";
 import {
   EXTRACTION_STATUS_META,
   EXTRACTION_STATUS_OPTIONS,
@@ -116,6 +118,10 @@ export default function ResumesPage() {
   const [jobsError, setJobsError] = React.useState<string | null>(null);
   const [jobsRefreshKey, setJobsRefreshKey] = React.useState(0);
   const [uploadOpen, setUploadOpen] = React.useState(false);
+  const [downloadingResumeId, setDownloadingResumeId] = React.useState<
+    string | null
+  >(null);
+  const [downloadError, setDownloadError] = React.useState<string | null>(null);
 
   const requestParams = React.useMemo(
     () => buildCandidateParams(query),
@@ -285,6 +291,21 @@ export default function ResumesPage() {
       extractionStatus: "",
       page: 1,
     }));
+  }
+
+  async function handleDownload(resumeId: string, candidateName: string) {
+    setDownloadError(null);
+    setDownloadingResumeId(resumeId);
+    try {
+      const safeBase = candidateName.replace(/[^a-zA-Z0-9_-]+/g, "_");
+      await triggerResumeDownload(resumeId, `${safeBase || "resume"}.pdf`);
+    } catch (err) {
+      setDownloadError(
+        getReadableErrorMessage(err, "Unable to download resume.")
+      );
+    } finally {
+      setDownloadingResumeId(null);
+    }
   }
 
   return (
@@ -504,6 +525,12 @@ export default function ResumesPage() {
         </Alert>
       ) : null}
 
+      {downloadError ? (
+        <Alert variant="danger" onDismiss={() => setDownloadError(null)}>
+          {downloadError}
+        </Alert>
+      ) : null}
+
       {error ? (
         <ErrorState
           title="Failed to load resumes"
@@ -694,20 +721,39 @@ export default function ResumesPage() {
 
                       <TableCell className="pr-5 text-right whitespace-nowrap">
                         {latestResume ? (
-                          <Link
-                            href={`/resumes/${latestResume.id}`}
-                            aria-label={`View resume for ${displayName}`}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
-                          >
-                            View resume
-                            <ArrowRight
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          </Link>
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Download resume for ${displayName}`}
+                              isLoading={downloadingResumeId === latestResume.id}
+                              disabled={downloadingResumeId !== null}
+                              onClick={() =>
+                                void handleDownload(latestResume.id, displayName)
+                              }
+                            >
+                              <Download
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              Download
+                            </Button>
+                            <Link
+                              href={`/resumes/${latestResume.id}`}
+                              aria-label={`View resume for ${displayName}`}
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "sm",
+                              })}
+                            >
+                              View resume
+                              <ArrowRight
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </div>
                         ) : (
                           <span className="text-xs text-text-muted">
                             Unavailable

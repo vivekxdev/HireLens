@@ -57,6 +57,8 @@ export function Header({
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const menuRef = React.useRef<HTMLDivElement>(null);
+  const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const menuPanelRef = React.useRef<HTMLDivElement>(null);
 
   const breadcrumbs = buildShellBreadcrumbs(pathname, searchParams);
   const firstName = getFirstName(user);
@@ -65,13 +67,45 @@ export function Header({
 
   React.useEffect(() => {
     if (!menuOpen) return;
+    const getItems = () =>
+      Array.from(
+        menuPanelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+      );
+    const initialItems = getItems();
+    initialItems[0]?.focus();
+
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+        menuTriggerRef.current?.focus();
+        return;
+      }
+      const items = getItems();
+      if (items.length === 0) return;
+      const currentIndex = items.findIndex(
+        (el) => el === document.activeElement
+      );
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        const next = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+        items[next]?.focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        const prev = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+        items[prev]?.focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        items[0]?.focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        items[items.length - 1]?.focus();
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
@@ -164,6 +198,7 @@ export function Header({
 
         <div className="relative" ref={menuRef}>
           <button
+            ref={menuTriggerRef}
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
@@ -188,6 +223,7 @@ export function Header({
 
           {menuOpen ? (
             <div
+              ref={menuPanelRef}
               role="menu"
               aria-label="Account menu"
               className="absolute right-0 mt-2 w-72 origin-top-right rounded-[var(--radius-dialog)] border border-border-subtle bg-surface p-1.5 shadow-[var(--shadow-popover)]"
@@ -266,6 +302,8 @@ export function Header({
           className="space-y-4"
         >
           <Input
+            id="global-search-query"
+            name="query"
             autoFocus
             aria-label="Search query"
             placeholder="Enter a job title, candidate name, or email..."

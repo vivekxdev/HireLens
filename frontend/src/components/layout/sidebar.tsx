@@ -322,13 +322,50 @@ export function Sidebar({
     ? workspaceOrg.isOrganizationLoading
     : isFallbackOrgLoading;
 
+  const mobileDrawerRef = React.useRef<HTMLElement>(null);
+  const mobileCloseBtnRef = React.useRef<HTMLButtonElement>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
+
   React.useEffect(() => {
     if (!mobileOpen) return;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    mobileCloseBtnRef.current?.focus();
+
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onCloseMobile();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseMobile();
+        return;
+      }
+      if (event.key !== "Tab" || !mobileDrawerRef.current) return;
+      const focusable = Array.from(
+        mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => !el.hasAttribute("aria-hidden"));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [mobileOpen, onCloseMobile]);
 
   function handleSignOut() {
@@ -372,8 +409,12 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden border-r border-border-subtle bg-surface shadow-[var(--shadow-dialog)]">
+          <aside
+            ref={mobileDrawerRef}
+            className="fixed inset-y-0 left-0 flex h-dvh w-72 max-w-[85vw] flex-col overflow-hidden border-r border-border-subtle bg-surface shadow-[var(--shadow-dialog)]"
+          >
             <button
+              ref={mobileCloseBtnRef}
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"

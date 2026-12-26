@@ -10,7 +10,7 @@ import {
   setStoredAccessToken,
 } from "@/lib/api/token-storage";
 import { AuthProvider, useAuth } from "@/lib/auth/auth-context";
-import type { UserRead } from "@/lib/types/api";
+import type { MessageResponse } from "@/lib/types/api";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -32,7 +32,7 @@ function Harness({
   onRegisterError,
   onLoginError,
 }: {
-  onRegistered?: (user: UserRead) => void;
+  onRegistered?: (response: MessageResponse) => void;
   onRegisterError?: (err: unknown) => void;
   onLoginError?: (err: unknown) => void;
 }) {
@@ -115,14 +115,18 @@ describe("AuthProvider", () => {
   });
 
   it("registers an unverified account without logging in or storing a token", async () => {
-    let registeredUser: UserRead | undefined;
+    const registerMessage: MessageResponse = {
+      message:
+        "Check your email for a verification code if this address is eligible to register.",
+    };
+    let registeredResponse: MessageResponse | undefined;
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(jsonResponse(mockUser, 201));
+      .mockResolvedValueOnce(jsonResponse(registerMessage, 202));
 
     render(
       <AuthProvider>
-        <Harness onRegistered={(user) => (registeredUser = user)} />
+        <Harness onRegistered={(res) => (registeredResponse = res)} />
       </AuthProvider>
     );
 
@@ -132,7 +136,7 @@ describe("AuthProvider", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "register" }));
 
-    await waitFor(() => expect(registeredUser).toEqual(mockUser));
+    await waitFor(() => expect(registeredResponse).toEqual(registerMessage));
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(String(fetchSpy.mock.calls[0][0])).toContain("/auth/register");
     const requestInit = fetchSpy.mock.calls[0][1] as RequestInit;

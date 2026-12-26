@@ -3,7 +3,11 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.core.security import OTP_LENGTH
+from app.core.security import (
+    OTP_LENGTH,
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+)
 from app.schemas.user import NormalizedEmail, OptionalFirstName, UserRole
 
 
@@ -12,7 +16,9 @@ class RegisterRequest(BaseModel):
 
     email: NormalizedEmail
     first_name: OptionalFirstName = Field(default=None, max_length=100)
-    password: str = Field(min_length=8)
+    password: str = Field(
+        min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
+    )
     organization_name: str = Field(min_length=1, max_length=255)
 
     @field_validator("organization_name")
@@ -28,7 +34,7 @@ class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: NormalizedEmail
-    password: str
+    password: str = Field(max_length=PASSWORD_MAX_LENGTH)
 
 
 class VerifyEmailRequest(BaseModel):
@@ -55,7 +61,9 @@ class ResetPasswordRequest(BaseModel):
 
     email: NormalizedEmail
     code: str = Field(min_length=OTP_LENGTH, max_length=OTP_LENGTH, pattern=r"^\d{6}$")
-    new_password: str = Field(min_length=8)
+    new_password: str = Field(
+        min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
+    )
 
 
 class MessageResponse(BaseModel):
@@ -111,8 +119,10 @@ class UserSessionRead(BaseModel):
 class ChangePasswordRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    current_password: str
-    new_password: str = Field(min_length=8)
+    current_password: str = Field(max_length=PASSWORD_MAX_LENGTH)
+    new_password: str = Field(
+        min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
+    )
 
 
 class ChangePasswordResponse(BaseModel):

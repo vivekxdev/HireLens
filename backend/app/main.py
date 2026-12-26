@@ -12,6 +12,7 @@ from app.api.routes import auth, users
 from app.db.session import get_db
 from app.api.v1.endpoints import (
     analytics,
+    audit_logs,
     candidates,
     interviews,
     jobs,
@@ -48,6 +49,83 @@ logger = logging.getLogger(__name__)
 
 CORS_ALLOWED_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
 CORS_ALLOWED_HEADERS = ("Authorization", "Content-Type")
+
+
+class _SecurityHeadersMiddleware:
+    def __init__(self, app: ASGIApp, *, app_env: str, trusted_proxies: list[str]) -> None:
+        self.app = app
+        self.is_production = app_env == "production"
+        self.trusted_proxies = tuple(trusted_proxies)
+
+    def _is_https_request(self, scope: Scope) -> bool:
+        if scope.get("scheme") == "https":
+            return True
+        if not self.trusted_proxies:
+            return False
+        client = scope.get("client")
+        peer_host = client[0] if client else ""
+        if not peer_host:
+            return False
+        from app.services.auth_rate_limit_service import _is_trusted_proxy
+
+        if not _is_trusted_proxy(peer_host, self.trusted_proxies):
+            return False
+        for name, value in scope.get("headers", []):
+            if name.lower() == b"x-forwarded-proto":
+                proto = value.decode("latin-1").split(",", 1)[0].strip().lower()
+                return proto == "https"
+        return False
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        is_auth_path = path == "/auth" or path.startswith("/auth/")
+        is_docs_path = path in ("/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json")
+        send_hsts = self.is_production and self._is_https_request(scope)
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                raw_headers = list(message.get("headers", []))
+                existing = {name.lower() for name, _ in raw_headers}
+
+                def set_if_missing(name: bytes, value: bytes) -> None:
+                    if name.lower() not in existing:
+                        raw_headers.append((name, value))
+                        existing.add(name.lower())
+
+                set_if_missing(b"x-content-type-options", b"nosniff")
+                set_if_missing(b"x-frame-options", b"DENY")
+                set_if_missing(
+                    b"referrer-policy", b"strict-origin-when-cross-origin"
+                )
+                set_if_missing(
+                    b"permissions-policy",
+                    b"camera=(), microphone=(), geolocation=()",
+                )
+                if not is_docs_path:
+                    set_if_missing(
+                        b"content-security-policy",
+                        b"default-src 'none'; frame-ancestors 'none'",
+                    )
+                if is_auth_path:
+                    raw_headers = [
+                        (name, value)
+                        for name, value in raw_headers
+                        if name.lower() != b"cache-control"
+                    ]
+                    raw_headers.append((b"cache-control", b"no-store"))
+                if send_hsts:
+                    set_if_missing(
+                        b"strict-transport-security",
+                        b"max-age=31536000; includeSubDomains",
+                    )
+                message = {**message, "headers": raw_headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 class _CorsCredentialsGuardMiddleware:
@@ -253,7 +331,13 @@ def _register_exception_handlers(application: FastAPI) -> None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     app_settings = settings if settings is not None else get_settings()
-    application = FastAPI(title="HireLens API")
+    is_production = app_settings.app_env == "production"
+    application = FastAPI(
+        title="HireLens API",
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
+    )
     if app_settings.trusted_hosts:
         application.add_middleware(
             TrustedHostMiddleware,
@@ -267,6 +351,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=CORS_ALLOWED_HEADERS,
     )
     application.add_middleware(_CorsCredentialsGuardMiddleware)
+    application.add_middleware(
+        _SecurityHeadersMiddleware,
+        app_env=app_settings.app_env,
+        trusted_proxies=app_settings.trusted_proxies,
+    )
 
     application.include_router(auth.router)
     application.include_router(users.router)
@@ -279,25 +368,56 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(analytics.router, prefix="/api/v1")
     application.include_router(templates.router, prefix="/api/v1")
     application.include_router(notifications.router, prefix="/api/v1")
+    application.include_router(audit_logs.router, prefix="/api/v1")
     _register_exception_handlers(application)
 
     @application.get("/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    def _check_redis_ready() -> bool:
+        import redis
+
+        client = None
+        try:
+            client = redis.from_url(
+                app_settings.redis_url,
+                socket_connect_timeout=2,
+                socket_timeout=2,
+            )
+            return bool(client.ping())
+        except Exception:
+            logger.warning("Readiness check failed: redis unreachable")
+            return False
+        finally:
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    pass
+
     @application.get("/health/ready", tags=["health"])
     def readiness(db: Session = Depends(get_db)) -> JSONResponse:
+        db_ok = True
         try:
             db.execute(text("SELECT 1"))
         except Exception:
+            db_ok = False
             logger.exception("Readiness check failed: database unreachable")
+
+        redis_ok = _check_redis_ready()
+        if not db_ok or not redis_ok:
             return JSONResponse(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content={"status": "degraded", "database": "unavailable"},
+                content={
+                    "status": "degraded",
+                    "database": "ok" if db_ok else "unavailable",
+                    "redis": "ok" if redis_ok else "unavailable",
+                },
             )
         return JSONResponse(
             status_code=status.HTTP_200_OK,
-            content={"status": "ok", "database": "ok"},
+            content={"status": "ok", "database": "ok", "redis": "ok"},
         )
 
     return application

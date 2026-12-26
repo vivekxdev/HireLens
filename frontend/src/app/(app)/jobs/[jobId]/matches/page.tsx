@@ -698,6 +698,8 @@ export default function JobMatchesPage() {
                       <div className="flex min-w-0 items-start gap-3.5">
                         <div className="pt-4">
                           <Checkbox
+                            id={`compare-candidate-${match.candidate_id}`}
+                            name="compare_candidates"
                             checked={isSelected}
                             disabled={compareDisabled}
                             onChange={() =>

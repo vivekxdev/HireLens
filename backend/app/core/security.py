@@ -11,6 +11,8 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from app.core.config import get_settings
 
 ALGORITHM = "HS256"
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 128
 OTP_LENGTH = 6
 OTP_EXPIRE_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5

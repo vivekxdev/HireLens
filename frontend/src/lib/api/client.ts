@@ -7,6 +7,9 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type QueryValue = string | number | boolean | null | undefined;
 export type QueryParams = Record<string, QueryValue>;
 
+export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+export const DEFAULT_UPLOAD_TIMEOUT_MS = 120_000;
+
 export interface ApiRequestOptions {
   method?: HttpMethod;
   query?: QueryParams;
@@ -16,6 +19,8 @@ export interface ApiRequestOptions {
   token?: string | null;
   /** Skip the global unauthorized handler (e.g. during login/session probe). */
   skipUnauthorizedHandler?: boolean;
+  /** Request timeout in milliseconds; defaults to 30s (120s for FormData uploads). */
+  timeoutMs?: number;
   signal?: AbortSignal;
 }
 
@@ -43,6 +48,13 @@ function buildUrl(path: string, query?: QueryParams): string {
       { isNetworkError: true }
     );
   }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new ApiError(
+      "Invalid API base URL configuration. Set NEXT_PUBLIC_API_BASE_URL to a valid http(s) origin.",
+      0,
+      { isNetworkError: true }
+    );
+  }
 
   if (query) {
     for (const [key, value] of Object.entries(query)) {
@@ -63,6 +75,12 @@ async function parseResponseBody(response: Response): Promise<unknown> {
     try {
       return JSON.parse(text) as unknown;
     } catch {
+      if (response.ok) {
+        throw new ApiError(
+          "Received an invalid JSON response from the server.",
+          response.status
+        );
+      }
       return undefined;
     }
   }
@@ -81,6 +99,7 @@ export async function apiRequest<T>(
     headers = {},
     token,
     skipUnauthorizedHandler = false,
+    timeoutMs,
     signal,
   } = options;
 
@@ -92,8 +111,9 @@ export async function apiRequest<T>(
     requestHeaders.set("Authorization", `Bearer ${authToken}`);
   }
 
+  const isFormData = body instanceof FormData;
   let fetchBody: BodyInit | undefined;
-  if (body instanceof FormData) {
+  if (isFormData) {
     fetchBody = body;
   } else if (body !== undefined) {
     if (!requestHeaders.has("Content-Type")) {
@@ -102,16 +122,52 @@ export async function apiRequest<T>(
     fetchBody = JSON.stringify(body);
   }
 
+  const effectiveTimeoutMs =
+    timeoutMs ??
+    (isFormData ? DEFAULT_UPLOAD_TIMEOUT_MS : DEFAULT_REQUEST_TIMEOUT_MS);
+  const requestController = new AbortController();
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  const handleExternalAbort = () => {
+    requestController.abort(signal?.reason);
+  };
+
+  if (signal) {
+    if (signal.aborted) {
+      requestController.abort(signal.reason);
+    } else {
+      signal.addEventListener("abort", handleExternalAbort, { once: true });
+    }
+  }
+
+  if (effectiveTimeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      requestController.abort();
+    }, effectiveTimeoutMs);
+  }
+
   let response: Response;
   try {
     response = await fetch(url, {
       method,
       headers: requestHeaders,
       body: fetchBody,
-      signal,
+      signal: requestController.signal,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (timedOut) {
+      throw new ApiError(
+        "The request timed out. Please check your connection and try again.",
+        0,
+        { isNetworkError: true }
+      );
+    }
+    if (
+      signal?.aborted ||
+      (error instanceof DOMException && error.name === "AbortError")
+    ) {
       throw error;
     }
     throw new ApiError(
@@ -119,6 +175,9 @@ export async function apiRequest<T>(
       0,
       { isNetworkError: true }
     );
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (signal) signal.removeEventListener("abort", handleExternalAbort);
   }
 
   const parsedBody = await parseResponseBody(response);

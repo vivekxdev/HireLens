@@ -109,7 +109,10 @@ export function HiringFunnelChart({
                         ) : null}
                       </div>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                    <div
+                      className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
+                      aria-hidden="true"
+                    >
                       <div
                         className={cn(
                           "h-full rounded-full transition-[width] duration-300",

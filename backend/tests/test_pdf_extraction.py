@@ -115,3 +115,54 @@ def test_invalid_limits_are_rejected():
         PDFExtractionService(max_pages=0)
     with pytest.raises(ValueError):
         PDFExtractionService(max_extracted_text_chars=0)
+    with pytest.raises(ValueError):
+        PDFExtractionService(max_file_size_bytes=0)
+    with pytest.raises(ValueError):
+        PDFExtractionService(max_decompressed_bytes=0)
+    with pytest.raises(ValueError):
+        PDFExtractionService(max_extraction_seconds=0)
+
+
+def test_oversized_pdf_bytes_rejected_before_parsing(make_pdf):
+    pdf = make_pdf(["Normal text"])
+    service = PDFExtractionService(max_file_size_bytes=len(pdf) - 1)
+
+    with pytest.raises(PDFExtractionError, match="maximum allowed file size"):
+        service.inspect(BytesIO(pdf))
+    with pytest.raises(PDFExtractionError, match="maximum allowed file size"):
+        service.extract(BytesIO(pdf))
+
+
+def test_pypdf_decompression_ceiling_is_tightened():
+    from pypdf import get_configuration
+
+    from app.services.pdf_extraction_service import _scoped_pypdf_limits
+
+    baseline = get_configuration().zlib_maximum_output_length
+    with _scoped_pypdf_limits(16 * 1024 * 1024):
+        cfg = get_configuration()
+        assert cfg.zlib_maximum_output_length <= 16 * 1024 * 1024
+        assert cfg.lzw_maximum_output_length <= 16 * 1024 * 1024
+        assert cfg.brotli_maximum_output_length <= 16 * 1024 * 1024
+    # Previous configuration is restored cleanly on exit.
+    assert get_configuration().zlib_maximum_output_length == baseline
+
+
+def test_declared_content_stream_length_is_enforced(make_pdf):
+    pdf = make_pdf(["Some resume content"])
+    service = PDFExtractionService(max_decompressed_bytes=4)
+
+    with pytest.raises(PDFExtractionError, match="content stream exceeds"):
+        service.extract(BytesIO(pdf))
+
+
+def test_extraction_timeout_is_enforced(make_pdf, monkeypatch):
+    import app.services.pdf_extraction_service as mod
+
+    ticks = iter([0.0, 5.0])
+    monkeypatch.setattr(mod.time, "monotonic", lambda: next(ticks))
+    service = PDFExtractionService(max_extraction_seconds=1.0)
+    pdf = make_pdf(["Page one"])
+
+    with pytest.raises(PDFExtractionError, match="maximum allowed time"):
+        service.extract(BytesIO(pdf))

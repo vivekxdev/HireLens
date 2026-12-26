@@ -242,6 +242,7 @@ export function InterviewFeedbackDialog({
         >
           <Select
             id="feedback-recommendation"
+            name="recommendation"
             value={recommendation}
             onChange={(event) =>
               setRecommendation(event.target.value as InterviewRecommendation)
@@ -260,6 +261,7 @@ export function InterviewFeedbackDialog({
           <FormField label="Strengths" htmlFor="feedback-strengths">
             <Textarea
               id="feedback-strengths"
+              name="strengths"
               rows={3}
               maxLength={3000}
               placeholder="Key signals and strengths observed..."
@@ -272,6 +274,7 @@ export function InterviewFeedbackDialog({
           <FormField label="Areas to improve" htmlFor="feedback-weaknesses">
             <Textarea
               id="feedback-weaknesses"
+              name="weaknesses"
               rows={3}
               maxLength={3000}
               placeholder="Gaps or concerns to probe further..."
@@ -285,6 +288,7 @@ export function InterviewFeedbackDialog({
         <FormField label="Written comments" htmlFor="feedback-comments">
           <Textarea
             id="feedback-comments"
+            name="comments"
             rows={4}
             maxLength={4000}
             placeholder="Detailed interview notes and hiring context..."

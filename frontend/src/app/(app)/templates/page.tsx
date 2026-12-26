@@ -399,6 +399,9 @@ export default function TemplatesPage() {
                 aria-hidden="true"
               />
               <Input
+                id="templates-search"
+                name="search"
+                type="search"
                 aria-label="Search templates"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}

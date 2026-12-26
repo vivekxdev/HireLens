@@ -15,6 +15,7 @@ from app.core.config import Settings, get_settings
 from app.models import Candidate, Job, Resume, UploadBatch, User
 from app.repositories.job_repository import JobRepository
 from app.repositories.resume_repository import ResumeRepository
+from app.services.audit_service import record_audit_log
 from app.services.job_service import JobNotFoundError
 from app.services.notification_service import (
     emit_notifications_in_tx,
@@ -211,6 +212,19 @@ class ResumeService:
                             dedupe_key=f"candidate_added:{resume.id}",
                         )
                         accepted_ids.append(resume.id)
+                        record_audit_log(
+                            self._repository.session,
+                            org_id=current_user.org_id,
+                            actor_user_id=current_user.id,
+                            action="resume.uploaded",
+                            entity_type="resume",
+                            entity_id=resume.id,
+                            metadata={
+                                "job_id": job.id,
+                                "candidate_id": candidate.id,
+                                "file_size": item.file_size,
+                            },
+                        )
                         outcomes[item.index] = UploadOutcome(
                             filename=item.filename,
                             accepted=True,
@@ -356,6 +370,21 @@ class ResumeService:
         resume = self._repository.get_resume_by_id(resume_id)
         if resume is None:
             return "not_found"
+
+        # Guard runs after atomic try_claim so a poison-pill redelivery transitions
+        # directly to terminal 'failed' instead of remaining stuck in 'processing'.
+        max_attempts = max(1, self._settings.resume_processing_max_retries + 1)
+        if resume.processing_attempts > max_attempts:
+            logger.warning(
+                "Resume processing exceeded max attempts after worker redelivery "
+                "resume_id=%s attempts=%s max_attempts=%s",
+                resume.id,
+                resume.processing_attempts,
+                max_attempts,
+            )
+            return self._finish_failed(
+                resume.id, RETRY_EXHAUSTED_ERROR, claim_token=claim_token
+            )
 
         try:
             with self._storage.open(resume.storage_key) as stored_file:

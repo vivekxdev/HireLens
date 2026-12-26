@@ -57,6 +57,7 @@ export interface UserRead {
   email: string;
   first_name?: string | null;
   role: UserRole;
+  is_active?: boolean;
   created_at: string;
 }
 
@@ -65,6 +66,53 @@ export interface UserCreate {
   first_name?: string | null;
   password: string;
   role: UserRole;
+}
+
+export interface UserUpdateRequest {
+  role?: UserRole;
+  is_active?: boolean;
+}
+
+export interface TeamMemberListParams {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  role?: UserRole;
+  is_active?: boolean;
+}
+
+export type TeamMemberListResponse = PaginatedResponse<UserRead>;
+
+export interface TeamInvitationCreate {
+  email: string;
+  first_name?: string | null;
+  role: UserRole;
+}
+
+export interface TeamInvitationRead {
+  id: string;
+  org_id: string;
+  email: string;
+  first_name?: string | null;
+  role: UserRole;
+  invited_by_user_id: string | null;
+  expires_at: string;
+  accepted_at: string | null;
+  rejected_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export type TeamInvitationListResponse = PaginatedResponse<TeamInvitationRead>;
+
+export interface TeamInvitationAcceptRequest {
+  token: string;
+  first_name?: string | null;
+  password: string;
+}
+
+export interface TeamInvitationRejectRequest {
+  token: string;
 }
 
 export interface OrganizationSummary {
@@ -1108,4 +1156,41 @@ export interface NotificationUnreadCountResponse {
 export interface NotificationMarkAllReadResponse {
   updated_count: number;
   unread_count: number;
+}
+
+/* Candidates Create / Update (/api/v1/candidates) */
+
+export interface CandidateCreate {
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
+
+export interface CandidateUpdate {
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
+
+/* Audit Logs (/api/v1/audit-logs) */
+
+export interface AuditLogRead {
+  id: string;
+  org_id: string;
+  actor_user_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export type AuditLogListResponse = PaginatedResponse<AuditLogRead>;
+
+export interface AuditLogListParams {
+  page?: number;
+  page_size?: number;
+  action?: string;
+  entity_type?: string;
+  entity_id?: string;
 }

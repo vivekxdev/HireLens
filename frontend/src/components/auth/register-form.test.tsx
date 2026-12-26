@@ -32,6 +32,11 @@ const userPayload = {
   created_at: "2026-12-20T00:00:00Z",
 };
 
+const registerMessagePayload = {
+  message:
+    "Check your email for a verification code if this address is eligible to register.",
+};
+
 async function fillRegistrationForm({
   firstName = "Ada",
   organizationName = "Acme Corp",
@@ -147,7 +152,7 @@ describe("RegisterForm", () => {
   it("registers and redirects to email verification without logging in", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(jsonResponse(userPayload, 201));
+      .mockResolvedValueOnce(jsonResponse(registerMessagePayload, 202));
 
     render(
       <AuthProvider>
@@ -184,7 +189,7 @@ describe("RegisterForm", () => {
     currentSearch = "next=%2Fjobs%3Ftab%3Dactive";
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(jsonResponse(userPayload, 201));
+      .mockResolvedValueOnce(jsonResponse(registerMessagePayload, 202));
 
     render(
       <AuthProvider>
@@ -212,7 +217,7 @@ describe("RegisterForm", () => {
   it("drops unsafe next values from the verification redirect", async () => {
     currentSearch = "next=https%3A%2F%2Fevil.example%2Fphish";
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      jsonResponse(userPayload, 201)
+      jsonResponse(registerMessagePayload, 202)
     );
 
     render(
@@ -237,13 +242,9 @@ describe("RegisterForm", () => {
     );
   });
 
-  it("uses the normalized email returned by registration for verification", async () => {
-    const normalizedUser = {
-      ...userPayload,
-      email: "owner+alerts@acme.example.com",
-    };
+  it("normalizes submitted email for the verification redirect without exposing account state", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      jsonResponse(normalizedUser, 201)
+      jsonResponse(registerMessagePayload, 202)
     );
 
     render(
@@ -252,7 +253,7 @@ describe("RegisterForm", () => {
       </AuthProvider>
     );
 
-    await fillRegistrationForm();
+    await fillRegistrationForm({ email: "  Owner+Alerts@Acme.Example.com  " });
     await userEvent.click(
       screen.getByRole("button", { name: /create account/i })
     );

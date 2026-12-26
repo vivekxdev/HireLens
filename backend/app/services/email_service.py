@@ -419,6 +419,61 @@ def send_verification_email(
     )
 
 
+def send_team_invitation_email(
+    to_email: str,
+    token: str,
+    *,
+    organization_name: str,
+    role: str,
+    expires_days: int = 7,
+    settings: Settings | None = None,
+) -> None:
+    resolved_settings = settings if settings is not None else get_settings()
+    provider = resolve_active_email_provider(resolved_settings)
+    normalized_recipient = to_email.strip().lower()
+    from_name, from_email = _build_sender(resolved_settings, provider)
+    subject = f"You're invited to join {organization_name} on HireLens"
+    invite_url = (
+        f"{resolved_settings.frontend_base_url}/register"
+        f"?invite={quote(token, safe='')}"
+    )
+    text_body = (
+        f"You have been invited to join {organization_name} on HireLens as a {role}.\n\n"
+        f"Accept your invitation using this link (valid for {expires_days} days):\n"
+        f"{invite_url}\n\n"
+        "If you did not expect this invitation, you can safely ignore this email."
+    )
+    safe_org = html.escape(organization_name)
+    safe_role = html.escape(role)
+    safe_url = html.escape(invite_url, quote=True)
+    html_body = (
+        f"<p>You have been invited to join <strong>{safe_org}</strong> on "
+        f"HireLens as a <strong>{safe_role}</strong>.</p>"
+        f'<p><a href="{safe_url}">Accept invitation</a> (valid for {expires_days} days).</p>'
+        "<p>If you did not expect this invitation, you can safely ignore this email.</p>"
+    )
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = formataddr((from_name, from_email))
+    message["To"] = normalized_recipient
+    message.set_content(text_body)
+    message.add_alternative(html_body, subtype="html")
+    _deliver_email(
+        settings=resolved_settings,
+        provider=provider,
+        from_name=from_name,
+        from_email=from_email,
+        to_email=normalized_recipient,
+        message=message,
+        text_body=text_body,
+        html_body=html_body,
+        kind="team_invitation",
+        failure_detail=(
+            "Unable to send invitation email right now. Please try again later."
+        ),
+    )
+
+
 def send_password_reset_email(
     to_email: str,
     code: str,

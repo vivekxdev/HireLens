@@ -147,13 +147,24 @@ describe("AnalyticsPage", () => {
     expect(screen.getByText("Entered workflow")).toBeInTheDocument();
     expect(screen.getByText("100.0% completion")).toBeInTheDocument();
     expect(screen.getByText("Hire: 3")).toBeInTheDocument();
-    expect(screen.getByText("2026-12-14")).toBeInTheDocument();
+    expect(screen.getAllByText("2026-12-14").length).toBeGreaterThanOrEqual(2);
 
     const table = screen.getByRole("table", { name: "Job performance table" });
     expect(
       within(table).getByRole("link", { name: "Senior Backend Engineer" })
     ).toHaveAttribute("href", "/jobs/job-1");
     expect(within(table).getByText("20.0%")).toBeInTheDocument();
+
+    const trendsChart = screen.getByRole("img", {
+      name: /recruitment trends bar chart/i,
+    });
+    expect(trendsChart).toHaveAttribute(
+      "aria-describedby",
+      "recruitment-trends-summary"
+    );
+    expect(
+      screen.getByRole("table", { name: "Recruitment trends data summary" })
+    ).toBeInTheDocument();
   });
 
   it("supports date-range presets and trend granularity switching", async () => {

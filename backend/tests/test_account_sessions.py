@@ -618,3 +618,51 @@ def test_multiple_password_changes_keep_enforcing_latest_token_version(client):
         == 401
     )
     assert client.get("/auth/me", headers=_headers(second_token)).status_code == 200
+
+
+def test_change_password_invalidates_otps_only_on_success(client, db_session):
+    from auth_helpers import request_password_reset
+    from app.models import AuthOtp
+
+    created = _register(client)
+    email = created["email"]
+    token = _login(client, email)
+    reset_code = request_password_reset(client, email)
+
+    failed = client.post(
+        "/auth/change-password",
+        headers=_headers(token),
+        json={"current_password": "wrong-password", "new_password": NEW_PASSWORD},
+    )
+    assert failed.status_code == 400
+    db_session.expire_all()
+    active_after_fail = db_session.scalar(
+        select(AuthOtp).where(
+            AuthOtp.user_id == uuid.UUID(created["id"]),
+            AuthOtp.invalidated_at.is_(None),
+            AuthOtp.consumed_at.is_(None),
+        )
+    )
+    assert active_after_fail is not None
+
+    ok = client.post(
+        "/auth/change-password",
+        headers=_headers(token),
+        json={"current_password": PASSWORD, "new_password": NEW_PASSWORD},
+    )
+    assert ok.status_code == 200, ok.text
+    db_session.expire_all()
+    active_after_ok = db_session.scalar(
+        select(AuthOtp).where(
+            AuthOtp.user_id == uuid.UUID(created["id"]),
+            AuthOtp.invalidated_at.is_(None),
+            AuthOtp.consumed_at.is_(None),
+        )
+    )
+    assert active_after_ok is None
+
+    reused_reset = client.post(
+        "/auth/reset-password",
+        json={"email": email, "code": reset_code, "new_password": "another-strong-password"},
+    )
+    assert reused_reset.status_code == 400

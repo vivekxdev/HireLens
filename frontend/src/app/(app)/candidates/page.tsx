@@ -4,18 +4,22 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  Archive,
   ArrowRight,
   Briefcase,
   CheckCircle2,
   Clock,
   FileText,
   FileUp,
+  Pencil,
+  Plus,
   RefreshCw,
   Search,
   Sparkles,
   Users,
   X,
 } from "lucide-react";
+import { CandidateFormDialog } from "@/components/candidates/candidate-form-dialog";
 import {
   Alert,
   Avatar,
@@ -24,6 +28,7 @@ import {
   buttonVariants,
   Card,
   CardContent,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   FormField,
@@ -45,6 +50,7 @@ import {
 } from "@/components/ui";
 import { getReadableErrorMessage } from "@/lib/api/errors";
 import { candidatesApi, jobsApi } from "@/lib/api/services";
+import { useAuth } from "@/lib/auth/auth-context";
 import { isCandidateSummaryActive } from "@/lib/candidates/labels";
 import {
   EXTRACTION_STATUS_META,
@@ -53,8 +59,10 @@ import {
   RESUME_POLL_INTERVAL_MS,
 } from "@/lib/resumes/labels";
 import type {
+  CandidateDetail,
   CandidateListParams,
   CandidateListResponse,
+  CandidateSummary,
   ExtractionStatus,
 } from "@/lib/types/api";
 import { formatDate } from "@/lib/utils";
@@ -109,6 +117,8 @@ function CandidatesQuerySync({
 }
 
 export default function CandidatesPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [query, setQuery] = React.useState<CandidatesQuery>(INITIAL_QUERY);
   const [searchInput, setSearchInput] = React.useState("");
   const [skillInput, setSkillInput] = React.useState("");
@@ -120,6 +130,16 @@ export default function CandidatesPage() {
   const [pollError, setPollError] = React.useState<string | null>(null);
   const [isPolling, setIsPolling] = React.useState(false);
   const [refreshKey, setRefreshKey] = React.useState(0);
+  const [actionSuccess, setActionSuccess] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = React.useState(false);
+  const [editingCandidate, setEditingCandidate] =
+    React.useState<CandidateDetail | null>(null);
+  const [loadingEditId, setLoadingEditId] = React.useState<string | null>(null);
+  const [candidateToArchive, setCandidateToArchive] =
+    React.useState<CandidateSummary | null>(null);
+  const [isArchiving, setIsArchiving] = React.useState(false);
+  const [archiveError, setArchiveError] = React.useState<string | null>(null);
 
   const handleUrlSync = React.useCallback((search: string) => {
     if (!search) return;
@@ -318,6 +338,44 @@ export default function CandidatesPage() {
     }));
   }
 
+  async function openEditCandidate(candidate: CandidateSummary) {
+    setActionError(null);
+    setActionSuccess(null);
+    setLoadingEditId(candidate.id);
+    try {
+      const detail = await candidatesApi.get(candidate.id);
+      setEditingCandidate(detail);
+    } catch (err) {
+      setActionError(
+        getReadableErrorMessage(err, "Unable to load candidate details for editing.")
+      );
+    } finally {
+      setLoadingEditId(null);
+    }
+  }
+
+  async function confirmArchiveCandidate() {
+    if (!candidateToArchive) return;
+    setArchiveError(null);
+    setIsArchiving(true);
+    try {
+      await candidatesApi.archive(candidateToArchive.id);
+      const label =
+        candidateToArchive.full_name ??
+        candidateToArchive.email ??
+        "Candidate";
+      setCandidateToArchive(null);
+      setActionSuccess(`${label} archived.`);
+      triggerRefresh();
+    } catch (err) {
+      setArchiveError(
+        getReadableErrorMessage(err, "Unable to archive candidate.")
+      );
+    } finally {
+      setIsArchiving(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <React.Suspense fallback={null}>
@@ -330,6 +388,17 @@ export default function CandidatesPage() {
         description="Search and filter your organization talent pool, track resume extraction readiness, and open full candidate profiles."
         actions={
           <>
+            <Button
+              size="sm"
+              onClick={() => {
+                setActionError(null);
+                setActionSuccess(null);
+                setCreateDialogOpen(true);
+              }}
+              leftIcon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              Add candidate
+            </Button>
             <Link
               href="/resumes"
               className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -354,6 +423,18 @@ export default function CandidatesPage() {
           </>
         }
       />
+
+      {actionSuccess ? (
+        <Alert variant="success" onDismiss={() => setActionSuccess(null)}>
+          {actionSuccess}
+        </Alert>
+      ) : null}
+
+      {actionError ? (
+        <Alert variant="danger" onDismiss={() => setActionError(null)}>
+          {actionError}
+        </Alert>
+      ) : null}
 
       {/* Candidate statistics strictly derived from real loaded API response */}
       <section
@@ -775,17 +856,46 @@ export default function CandidatesPage() {
                       </TableCell>
 
                       <TableCell className="pr-5 text-right whitespace-nowrap">
-                        <Link
-                          href={`/candidates/${candidate.id}`}
-                          aria-label={`View candidate profile for ${displayName}`}
-                          className={buttonVariants({
-                            variant: "outline",
-                            size: "sm",
-                          })}
-                        >
-                          View profile
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Edit ${displayName}`}
+                            isLoading={loadingEditId === candidate.id}
+                            disabled={loadingEditId !== null}
+                            onClick={() => void openEditCandidate(candidate)}
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          {isAdmin ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Archive ${displayName}`}
+                              onClick={() => {
+                                setArchiveError(null);
+                                setCandidateToArchive(candidate);
+                              }}
+                            >
+                              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                              Archive
+                            </Button>
+                          ) : null}
+                          <Link
+                            href={`/candidates/${candidate.id}`}
+                            aria-label={`View candidate profile for ${displayName}`}
+                            className={buttonVariants({
+                              variant: "outline",
+                              size: "sm",
+                            })}
+                          >
+                            View profile
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -818,6 +928,46 @@ export default function CandidatesPage() {
           />
         </TableContainer>
       )}
+
+      <CandidateFormDialog
+        open={createDialogOpen}
+        mode="create"
+        onClose={() => setCreateDialogOpen(false)}
+        onSaved={(saved) => {
+          setActionSuccess(
+            `${saved.full_name ?? saved.email ?? "Candidate"} added.`
+          );
+          triggerRefresh();
+        }}
+      />
+
+      <CandidateFormDialog
+        open={editingCandidate !== null}
+        mode="edit"
+        candidate={editingCandidate}
+        onClose={() => setEditingCandidate(null)}
+        onSaved={(saved) => {
+          setActionSuccess(
+            `${saved.full_name ?? saved.email ?? "Candidate"} updated.`
+          );
+          triggerRefresh();
+        }}
+      />
+
+      <ConfirmDialog
+        open={candidateToArchive !== null}
+        onCancel={() => {
+          setCandidateToArchive(null);
+          setArchiveError(null);
+        }}
+        title="Archive candidate?"
+        description={`${candidateToArchive?.full_name ?? candidateToArchive?.email ?? "This candidate"} will be archived and hidden from active candidate lists.`}
+        confirmLabel="Archive candidate"
+        variant="danger"
+        isLoading={isArchiving}
+        error={archiveError}
+        onConfirm={() => void confirmArchiveCandidate()}
+      />
     </div>
   );
 }

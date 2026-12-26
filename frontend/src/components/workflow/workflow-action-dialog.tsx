@@ -156,6 +156,7 @@ export function WorkflowActionDialog({
         >
           <Textarea
             id="workflow-reason"
+            name="reason"
             value={reason}
             maxLength={MAX_WORKFLOW_REASON_LENGTH}
             onChange={(event) => {

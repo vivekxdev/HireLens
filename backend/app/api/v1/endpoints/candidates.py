@@ -4,17 +4,23 @@ import math
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import StringConstraints
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_job_manager
+from app.api.deps import require_admin, require_job_manager
 from app.db.session import get_db
-from app.models import User
+from app.models import Candidate, User
 from app.repositories.candidate_repository import CandidateRepository
 from app.repositories.job_repository import JobRepository
-from app.schemas.candidate import CandidateDetail, CandidateListResponse
+from app.schemas.candidate import (
+    CandidateCreate,
+    CandidateDetail,
+    CandidateListResponse,
+    CandidateUpdate,
+)
 from app.schemas.extraction import ExtractionStatus
+from app.services.audit_service import record_audit_log
 from app.services.candidate_service import CandidateService
 
 router = APIRouter(prefix="/candidates", tags=["candidates"])
@@ -30,6 +36,137 @@ def get_candidate_service(db: Session = Depends(get_db)) -> CandidateService:
         CandidateRepository(db),
         job_repository=JobRepository(db),
     )
+
+
+@router.post("", response_model=CandidateDetail, status_code=status.HTTP_201_CREATED)
+def create_candidate(
+    payload: CandidateCreate,
+    current_user: User = Depends(require_job_manager),
+    db: Session = Depends(get_db),
+    service: CandidateService = Depends(get_candidate_service),
+) -> CandidateDetail:
+    if not (payload.full_name or payload.email or payload.phone):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Provide at least one of full_name, email, or phone.",
+        )
+    repo = CandidateRepository(db)
+    if payload.email is not None:
+        duplicate = repo.get_by_email_for_org(current_user.org_id, payload.email)
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A candidate with this email already exists in your organization.",
+            )
+    candidate = Candidate(
+        org_id=current_user.org_id,
+        full_name=payload.full_name,
+        email=payload.email,
+        phone=payload.phone,
+    )
+    repo.create(candidate)
+    try:
+        db.flush()
+        record_audit_log(
+            db,
+            org_id=current_user.org_id,
+            actor_user_id=current_user.id,
+            action="candidate.created",
+            entity_type="candidate",
+            entity_id=candidate.id,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return service.get_candidate(
+        current_user=current_user, candidate_id=candidate.id
+    )
+
+
+@router.patch("/{candidate_id}", response_model=CandidateDetail)
+def update_candidate(
+    candidate_id: uuid.UUID,
+    payload: CandidateUpdate,
+    current_user: User = Depends(require_job_manager),
+    db: Session = Depends(get_db),
+    service: CandidateService = Depends(get_candidate_service),
+) -> CandidateDetail:
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="At least one field must be provided for update.",
+        )
+    repo = CandidateRepository(db)
+    candidate = repo.get_for_org(candidate_id, current_user.org_id)
+    if candidate is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Candidate not found",
+        )
+    if "email" in updates and updates["email"] is not None:
+        duplicate = repo.get_by_email_for_org(
+            current_user.org_id,
+            updates["email"],
+            exclude_candidate_id=candidate.id,
+        )
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A candidate with this email already exists in your organization.",
+            )
+    for field, value in updates.items():
+        setattr(candidate, field, value)
+    record_audit_log(
+        db,
+        org_id=current_user.org_id,
+        actor_user_id=current_user.id,
+        action="candidate.updated",
+        entity_type="candidate",
+        entity_id=candidate.id,
+        metadata={"fields": sorted(updates.keys())},
+    )
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return service.get_candidate(
+        current_user=current_user, candidate_id=candidate.id
+    )
+
+
+@router.delete("/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
+def archive_candidate(
+    candidate_id: uuid.UUID,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    from datetime import datetime, timezone
+
+    repo = CandidateRepository(db)
+    candidate = repo.get_for_org(candidate_id, admin.org_id)
+    if candidate is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Candidate not found",
+        )
+    candidate.archived_at = datetime.now(timezone.utc)
+    record_audit_log(
+        db,
+        org_id=admin.org_id,
+        actor_user_id=admin.id,
+        action="candidate.archived",
+        entity_type="candidate",
+        entity_id=candidate.id,
+    )
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("", response_model=CandidateListResponse)

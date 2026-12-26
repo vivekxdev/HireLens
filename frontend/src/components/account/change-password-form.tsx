@@ -138,6 +138,16 @@ export function ChangePasswordForm({
       ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          defaultValue=""
+          tabIndex={-1}
+          aria-hidden="true"
+          className="sr-only"
+          readOnly
+        />
         <FormField
           label="Current password"
           htmlFor="account-current-password"

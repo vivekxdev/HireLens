@@ -33,38 +33,48 @@ def test_app_env_is_normalized_and_validated():
         _settings(app_env="staging")
 
 
+def _prod_overrides(**overrides):
+    values = {
+        "app_env": "production",
+        "database_url": "postgresql+psycopg://hirelens:strong-prod-secret@db.internal:5432/hirelens",
+        "frontend_base_url": "https://app.hirelens.example",
+        "trusted_hosts": ["api.hirelens.example"],
+        "cors_origins": ["https://app.hirelens.example"],
+        "resend_api_key": "re_test_key_123456",
+        "email_from_email": "no-reply@hirelens.example",
+    }
+    values.update(overrides)
+    return values
+
+
 def test_production_requires_complete_email_configuration():
     with pytest.raises(
         ValidationError,
         match="Production requires either RESEND_API_KEY \\+ EMAIL_FROM_EMAIL or SMTP_HOST \\+ SMTP_FROM_EMAIL",
     ):
         _settings(
-            app_env="production",
-            frontend_base_url="https://app.hirelens.example",
+            **_prod_overrides(resend_api_key=None, email_from_email=None)
         )
 
     with pytest.raises(
         ValidationError,
         match="Production requires FRONTEND_BASE_URL to use https://",
     ):
-        _settings(
-            app_env="production",
-            frontend_base_url="http://app.hirelens.example",
-            resend_api_key="re_test_key_123456",
-            email_from_email="no-reply@hirelens.example",
-        )
+        _settings(**_prod_overrides(frontend_base_url="http://app.hirelens.example"))
 
     with pytest.raises(
         ValidationError,
         match="Production SMTP requires SMTP_USE_TLS or SMTP_USE_SSL",
     ):
         _settings(
-            app_env="production",
-            frontend_base_url="https://app.hirelens.example",
-            smtp_host="smtp.example.com",
-            smtp_from_email="no-reply@example.com",
-            smtp_use_tls=False,
-            smtp_use_ssl=False,
+            **_prod_overrides(
+                resend_api_key=None,
+                email_from_email=None,
+                smtp_host="smtp.example.com",
+                smtp_from_email="no-reply@example.com",
+                smtp_use_tls=False,
+                smtp_use_ssl=False,
+            )
         )
 
     with pytest.raises(
@@ -72,31 +82,84 @@ def test_production_requires_complete_email_configuration():
         match="Production EMAIL_PROVIDER=resend requires RESEND_API_KEY and EMAIL_FROM_EMAIL",
     ):
         _settings(
-            app_env="production",
-            frontend_base_url="https://app.hirelens.example",
-            email_provider="resend",
+            **_prod_overrides(
+                email_provider="resend",
+                resend_api_key=None,
+                email_from_email=None,
+            )
         )
 
     configured_smtp = _settings(
-        app_env="production",
-        frontend_base_url="https://app.hirelens.example/",
-        smtp_host="smtp.example.com",
-        smtp_from_email="No-Reply@Example.com",
-        smtp_use_tls=True,
+        **_prod_overrides(
+            resend_api_key=None,
+            email_from_email=None,
+            frontend_base_url="https://app.hirelens.example/",
+            smtp_host="smtp.example.com",
+            smtp_from_email="No-Reply@Example.com",
+            smtp_use_tls=True,
+        )
     )
     assert configured_smtp.smtp_from_email == "no-reply@example.com"
     assert configured_smtp.frontend_base_url == "https://app.hirelens.example"
     assert configured_smtp.app_env == "production"
 
     configured_resend = _settings(
-        app_env="production",
-        frontend_base_url="https://app.hirelens.example",
-        email_provider="resend",
-        resend_api_key="re_test_key_123456",
-        email_from_email="No-Reply@HireLens.Example",
+        **_prod_overrides(
+            email_provider="resend",
+            email_from_email="No-Reply@HireLens.Example",
+        )
     )
     assert configured_resend.email_from_email == "no-reply@hirelens.example"
     assert configured_resend.email_provider == "resend"
+
+
+def test_production_security_requirements_and_headers():
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with pytest.raises(ValidationError, match="TRUSTED_HOSTS to be configured"):
+        _settings(**_prod_overrides(trusted_hosts=[]))
+    with pytest.raises(ValidationError, match="must not contain wildcard"):
+        _settings(**_prod_overrides(trusted_hosts=["*.hirelens.example"]))
+    with pytest.raises(ValidationError, match="must use https://"):
+        _settings(**_prod_overrides(cors_origins=["http://app.hirelens.example"]))
+    with pytest.raises(ValidationError, match="must not include localhost"):
+        _settings(**_prod_overrides(cors_origins=["https://localhost:3000"]))
+    with pytest.raises(ValidationError, match="CORS_ORIGINS to be explicitly configured"):
+        _settings(**_prod_overrides(cors_origins=[]))
+    with pytest.raises(ValidationError, match="default development password"):
+        _settings(
+            **_prod_overrides(
+                database_url="postgresql+psycopg://hirelens:hirelens_dev_password@db:5432/hirelens"
+            )
+        )
+    with pytest.raises(ValidationError, match="IP addresses or CIDR"):
+        _settings(trusted_proxies=["not-an-ip"])
+    assert _settings(trusted_proxies="10.0.0.1/24, 127.0.0.1").trusted_proxies == [
+        "10.0.0.0/24",
+        "127.0.0.1/32",
+    ]
+
+    prod_app = create_app(_settings(**_prod_overrides()))
+    with TestClient(prod_app, base_url="https://api.hirelens.example") as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.headers["x-content-type-options"] == "nosniff"
+        assert health.headers["x-frame-options"] == "DENY"
+        assert health.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+        assert "default-src 'none'" in health.headers["content-security-policy"]
+        assert "max-age=31536000" in health.headers["strict-transport-security"]
+        assert client.get("/docs").status_code == 404
+        assert client.get("/redoc").status_code == 404
+        assert client.get("/openapi.json").status_code == 404
+
+    dev_app = create_app(_settings(app_env="development"))
+    with TestClient(dev_app) as client:
+        assert client.get("/docs").status_code == 200
+        auth_resp = client.get("/auth/me")
+        assert auth_resp.headers["cache-control"] == "no-store"
+        assert "strict-transport-security" not in auth_resp.headers
 
 
 def test_email_provider_and_disposable_domain_validation():
@@ -256,10 +319,41 @@ def test_readiness_endpoint_and_trusted_host_middleware(monkeypatch):
         yield HealthySession()
 
     app.dependency_overrides[get_db] = override_ok
+
+    import redis as redis_mod
+
+    class FakeRedis:
+        def __init__(self, should_fail=False):
+            self.should_fail = should_fail
+
+        def ping(self):
+            if self.should_fail:
+                raise ConnectionError("redis unreachable secret-host")
+            return True
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(
+        redis_mod, "from_url", lambda *args, **kwargs: FakeRedis(False)
+    )
     with TestClient(app, base_url="https://api.example.com") as test_client:
         ok = test_client.get("/health/ready")
         assert ok.status_code == 200
-        assert ok.json() == {"status": "ok", "database": "ok"}
+        assert ok.json() == {"status": "ok", "database": "ok", "redis": "ok"}
+
+    monkeypatch.setattr(
+        redis_mod, "from_url", lambda *args, **kwargs: FakeRedis(True)
+    )
+    with TestClient(app, base_url="https://api.example.com") as test_client:
+        redis_down = test_client.get("/health/ready")
+        assert redis_down.status_code == 503
+        assert redis_down.json() == {
+            "status": "degraded",
+            "database": "ok",
+            "redis": "unavailable",
+        }
+        assert "secret-host" not in redis_down.text
 
     with TestClient(app, base_url="https://evil.example.net") as bad_client:
         blocked = bad_client.get("/health")
@@ -268,11 +362,18 @@ def test_readiness_endpoint_and_trusted_host_middleware(monkeypatch):
     def override_fail():
         yield FailingSession()
 
+    monkeypatch.setattr(
+        redis_mod, "from_url", lambda *args, **kwargs: FakeRedis(False)
+    )
     app.dependency_overrides[get_db] = override_fail
     with TestClient(app, base_url="https://api.example.com") as test_client:
         degraded = test_client.get("/health/ready")
         assert degraded.status_code == 503
-        assert degraded.json() == {"status": "degraded", "database": "unavailable"}
+        assert degraded.json() == {
+            "status": "degraded",
+            "database": "unavailable",
+            "redis": "ok",
+        }
         assert "sensitive" not in degraded.text
 
 

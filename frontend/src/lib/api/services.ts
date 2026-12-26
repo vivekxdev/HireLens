@@ -1,17 +1,24 @@
 import { apiRequest } from "@/lib/api/client";
+import { getApiBaseUrl } from "@/lib/api/config";
+import { ApiError, extractErrorMessage } from "@/lib/api/errors";
+import { getStoredAccessToken } from "@/lib/api/token-storage";
 import type {
   AccountRead,
   AnalyticsDateParams,
   AnalyticsGranularity,
   AnalyticsOverviewRead,
   AnalyticsTrendsRead,
+  AuditLogListParams,
+  AuditLogListResponse,
   CandidateApplicationRead,
+  CandidateCreate,
   CandidateDecisionRead,
   CandidateDetail,
   CandidateHistoryListResponse,
   CandidateListParams,
   CandidateListResponse,
   CandidateStatusUpdate,
+  CandidateUpdate,
   ChangePasswordRequest,
   ChangePasswordResponse,
   DecisionCreate,
@@ -63,11 +70,19 @@ import type {
   TemplateRenderResponse,
   TemplateUpdate,
   TokenResponse,
+  TeamInvitationAcceptRequest,
+  TeamInvitationCreate,
+  TeamInvitationListResponse,
+  TeamInvitationRead,
+  TeamInvitationRejectRequest,
+  TeamMemberListParams,
+  TeamMemberListResponse,
   UpdateProfileRequest,
   UploadBatchRead,
   UserCreate,
   UserRead,
   UserSessionRead,
+  UserUpdateRequest,
   VerifyEmailRequest,
 } from "@/lib/types/api";
 
@@ -82,8 +97,8 @@ export const healthApi = {
 };
 
 export const authApi = {
-  register(payload: RegisterRequest): Promise<UserRead> {
-    return apiRequest<UserRead>("/auth/register", {
+  register(payload: RegisterRequest): Promise<MessageResponse> {
+    return apiRequest<MessageResponse>("/auth/register", {
       method: "POST",
       body: payload,
       token: null,
@@ -196,10 +211,77 @@ export const authApi = {
 };
 
 export const usersApi = {
+  list(
+    params?: TeamMemberListParams,
+    signal?: AbortSignal
+  ): Promise<TeamMemberListResponse> {
+    return apiRequest<TeamMemberListResponse>("/users", {
+      query: params ? { ...params } : undefined,
+      signal,
+    });
+  },
+
   create(payload: UserCreate): Promise<UserRead> {
     return apiRequest<UserRead>("/users", {
       method: "POST",
       body: payload,
+    });
+  },
+
+  update(userId: string, payload: UserUpdateRequest): Promise<UserRead> {
+    return apiRequest<UserRead>(`/users/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  remove(userId: string): Promise<void> {
+    return apiRequest<void>(`/users/${encodeURIComponent(userId)}`, {
+      method: "DELETE",
+    });
+  },
+
+  listInvitations(
+    params?: { page?: number; page_size?: number },
+    signal?: AbortSignal
+  ): Promise<TeamInvitationListResponse> {
+    return apiRequest<TeamInvitationListResponse>("/users/invitations", {
+      query: params ? { ...params } : undefined,
+      signal,
+    });
+  },
+
+  createInvitation(payload: TeamInvitationCreate): Promise<TeamInvitationRead> {
+    return apiRequest<TeamInvitationRead>("/users/invitations", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  revokeInvitation(invitationId: string): Promise<void> {
+    return apiRequest<void>(
+      `/users/invitations/${encodeURIComponent(invitationId)}`,
+      { method: "DELETE" }
+    );
+  },
+
+  acceptInvitation(payload: TeamInvitationAcceptRequest): Promise<UserRead> {
+    return apiRequest<UserRead>("/users/invitations/accept", {
+      method: "POST",
+      body: payload,
+      token: null,
+      skipUnauthorizedHandler: true,
+    });
+  },
+
+  rejectInvitation(
+    payload: TeamInvitationRejectRequest
+  ): Promise<MessageResponse> {
+    return apiRequest<MessageResponse>("/users/invitations/reject", {
+      method: "POST",
+      body: payload,
+      token: null,
+      skipUnauthorizedHandler: true,
     });
   },
 };
@@ -279,6 +361,88 @@ export const resumesApi = {
       signal,
     });
   },
+
+  async download(resumeId: string, signal?: AbortSignal): Promise<Blob> {
+    const token = getStoredAccessToken();
+    const headers = new Headers();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const onExternalAbort = () => controller.abort(signal?.reason);
+    if (signal) {
+      if (signal.aborted) {
+        controller.abort(signal.reason);
+      } else {
+        signal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+    }
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 60_000);
+
+    let response: Response;
+    try {
+      response = await fetch(
+        `${getApiBaseUrl()}/api/v1/resumes/${encodeURIComponent(resumeId)}/download`,
+        { headers, signal: controller.signal }
+      );
+    } catch (error) {
+      if (timedOut) {
+        throw new ApiError(
+          "The download timed out. Please try again.",
+          0,
+          { isNetworkError: true }
+        );
+      }
+      if (
+        signal?.aborted ||
+        (error instanceof DOMException && error.name === "AbortError")
+      ) {
+        throw error;
+      }
+      throw new ApiError(
+        "Unable to reach the HireLens API. Verify the backend server is running.",
+        0,
+        { isNetworkError: true }
+      );
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onExternalAbort);
+    }
+
+    if (!response.ok) {
+      let body: unknown;
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType.includes("application/json")) {
+        try {
+          body = await response.json();
+        } catch {
+          body = undefined;
+        }
+      }
+      throw new ApiError(
+        extractErrorMessage(response.status, body),
+        response.status,
+        { detail: body }
+      );
+    }
+    return response.blob();
+  },
+
+  remove(resumeId: string): Promise<void> {
+    return apiRequest<void>(`/api/v1/resumes/${encodeURIComponent(resumeId)}`, {
+      method: "DELETE",
+    });
+  },
+
+  retryExtraction(resumeId: string): Promise<{ status: string }> {
+    return apiRequest<{ status: string }>(
+      `/api/v1/resumes/${encodeURIComponent(resumeId)}/retry-extraction`,
+      { method: "POST" }
+    );
+  },
 };
 
 export const candidatesApi = {
@@ -296,6 +460,30 @@ export const candidatesApi = {
     return apiRequest<CandidateDetail>(`/api/v1/candidates/${candidateId}`, {
       signal,
     });
+  },
+
+  create(payload: CandidateCreate): Promise<CandidateDetail> {
+    return apiRequest<CandidateDetail>("/api/v1/candidates", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  update(
+    candidateId: string,
+    payload: CandidateUpdate
+  ): Promise<CandidateDetail> {
+    return apiRequest<CandidateDetail>(
+      `/api/v1/candidates/${encodeURIComponent(candidateId)}`,
+      { method: "PATCH", body: payload }
+    );
+  },
+
+  archive(candidateId: string): Promise<void> {
+    return apiRequest<void>(
+      `/api/v1/candidates/${encodeURIComponent(candidateId)}`,
+      { method: "DELETE" }
+    );
   },
 };
 
@@ -656,6 +844,18 @@ export const notificationsApi = {
   clearAll(): Promise<void> {
     return apiRequest<void>("/api/v1/notifications", {
       method: "DELETE",
+    });
+  },
+};
+
+export const auditLogsApi = {
+  list(
+    params?: AuditLogListParams,
+    signal?: AbortSignal
+  ): Promise<AuditLogListResponse> {
+    return apiRequest<AuditLogListResponse>("/api/v1/audit-logs", {
+      query: params ? { ...params } : undefined,
+      signal,
     });
   },
 };

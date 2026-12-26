@@ -21,6 +21,22 @@ import {
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ resumeId: "resume-1" }),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
+vi.mock("@/lib/auth/auth-context", () => ({
+  useAuth: () => ({
+    user: {
+      id: "user-1",
+      org_id: "org-1",
+      email: "admin@example.com",
+      first_name: "Admin",
+      role: "admin",
+      is_active: true,
+      created_at: "2026-12-01T00:00:00Z",
+    },
+    status: "authenticated",
+  }),
 }));
 
 vi.mock("next/link", () => ({
@@ -39,6 +55,9 @@ vi.mock("@/lib/api/services", () => ({
   resumesApi: {
     get: vi.fn(),
     getExtraction: vi.fn(),
+    download: vi.fn(),
+    remove: vi.fn(),
+    retryExtraction: vi.fn(),
   },
   candidatesApi: {
     get: vi.fn(),

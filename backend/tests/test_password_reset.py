@@ -206,8 +206,12 @@ def test_forgot_password_unknown_and_unverified_share_generic_response(
             "organization_name": "Unverified Co",
         },
     )
-    assert unverified_response.status_code == 201, unverified_response.text
-    unverified_user_id = uuid.UUID(unverified_response.json()["id"])
+    assert unverified_response.status_code == 202, unverified_response.text
+    from auth_helpers import fetch_user_dict
+
+    unverified_user_id = uuid.UUID(
+        fetch_user_dict(client, unverified_email)["id"]
+    )
     clear_captured_emails()
 
     unknown = client.post(
@@ -392,9 +396,12 @@ def test_reset_password_rejects_unverified_account_even_with_reset_otp(
             "organization_name": "Unverified Co",
         },
     )
-    assert response.status_code == 201, response.text
-    email = response.json()["email"]
-    user = _fresh_user(db_session, uuid.UUID(response.json()["id"]))
+    assert response.status_code == 202, response.text
+    from auth_helpers import fetch_user_dict
+
+    fetched = fetch_user_dict(client, "unverified@acme.example.com")
+    email = fetched["email"]
+    user = _fresh_user(db_session, uuid.UUID(fetched["id"]))
     original_hash = user.password_hash
     seeded_otp = _seed_otp(
         db_session,
@@ -551,11 +558,12 @@ def test_reset_and_verification_otp_purposes_cannot_be_cross_used(
             "organization_name": "Unverified Co",
         },
     )
-    assert unverified_response.status_code == 201, unverified_response.text
-    unverified_email = unverified_response.json()["email"]
-    unverified_user = _fresh_user(
-        db_session, uuid.UUID(unverified_response.json()["id"])
-    )
+    assert unverified_response.status_code == 202, unverified_response.text
+    from auth_helpers import fetch_user_dict
+
+    fetched = fetch_user_dict(client, "unverified@acme.example.com")
+    unverified_email = fetched["email"]
+    unverified_user = _fresh_user(db_session, uuid.UUID(fetched["id"]))
     existing_verification = db_session.scalar(
         select(AuthOtp).where(
             AuthOtp.user_id == unverified_user.id,

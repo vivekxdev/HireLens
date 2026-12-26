@@ -29,8 +29,10 @@ def _register_unverified(
             "organization_name": organization_name,
         },
     )
-    assert response.status_code == 201, response.text
-    return response.json()
+    assert response.status_code == 202, response.text
+    from auth_helpers import fetch_user_dict
+
+    return fetch_user_dict(client, email)
 
 
 def _wrong_code(code: str) -> str:

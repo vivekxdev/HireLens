@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/token-storage";
 import type {
   LoginRequest,
+  MessageResponse,
   RegisterRequest,
   UserRead,
 } from "@/lib/types/api";
@@ -25,7 +26,7 @@ export interface AuthContextValue {
   sessionError: string | null;
   isNetworkSessionError: boolean;
   login: (credentials: LoginRequest) => Promise<UserRead>;
-  register: (payload: RegisterRequest) => Promise<UserRead>;
+  register: (payload: RegisterRequest) => Promise<MessageResponse>;
   logout: (options?: { revokeServer?: boolean }) => void;
   updateToken: (nextToken: string) => void;
   refreshUser: () => Promise<void>;
@@ -184,7 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = React.useCallback(
-    async (payload: RegisterRequest): Promise<UserRead> => {
+    async (payload: RegisterRequest): Promise<MessageResponse> => {
       const trimmedFirstName = payload.first_name?.trim();
       const normalized: RegisterRequest = {
         email: payload.email.trim().toLowerCase(),

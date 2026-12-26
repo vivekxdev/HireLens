@@ -34,8 +34,29 @@ class CandidateRepository:
             select(Candidate).where(
                 Candidate.id == candidate_id,
                 Candidate.org_id == org_id,
+                Candidate.archived_at.is_(None),
             )
         )
+
+    def get_by_email_for_org(
+        self,
+        org_id: uuid.UUID,
+        email: str,
+        *,
+        exclude_candidate_id: uuid.UUID | None = None,
+    ) -> Candidate | None:
+        stmt = select(Candidate).where(
+            Candidate.org_id == org_id,
+            Candidate.archived_at.is_(None),
+            func.lower(Candidate.email) == email.strip().lower(),
+        )
+        if exclude_candidate_id is not None:
+            stmt = stmt.where(Candidate.id != exclude_candidate_id)
+        return self._db.scalar(stmt)
+
+    def create(self, candidate: Candidate) -> Candidate:
+        self._db.add(candidate)
+        return candidate
 
     def list_for_org(
         self,
@@ -133,7 +154,10 @@ class CandidateRepository:
         extraction_status: str | None,
         skill: str | None,
     ) -> list[Any]:
-        filters: list[Any] = [Candidate.org_id == org_id]
+        filters: list[Any] = [
+            Candidate.org_id == org_id,
+            Candidate.archived_at.is_(None),
+        ]
 
         if search:
             pattern = f"%{_escape_like(search)}%"

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { Alert, Button, FormField, Input } from "@/components/ui";
+import { InvitationRegisterForm } from "@/components/auth/invitation-register-form";
 import { PasswordInput } from "@/components/auth/password-input";
 import { getReadableErrorMessage } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -41,6 +42,7 @@ export function RegisterForm() {
   const { register, status } = useAuth();
 
   const rawNext = searchParams.get("next");
+  const inviteToken = searchParams.get("invite")?.trim() ?? "";
   const nextPath = safeRedirectPath(rawNext);
   const preserveNext =
     rawNext !== null && rawNext.trim().length > 0 && nextPath !== "/dashboard";
@@ -67,10 +69,14 @@ export function RegisterForm() {
   const passwordLevel = getPasswordLevel(password);
 
   React.useEffect(() => {
-    if (status === "authenticated") {
+    if (status === "authenticated" && !inviteToken) {
       router.replace(nextPath);
     }
-  }, [status, nextPath, router]);
+  }, [status, nextPath, router, inviteToken]);
+
+  if (inviteToken) {
+    return <InvitationRegisterForm token={inviteToken} />;
+  }
 
   function focusFirstError(errors: RegisterFieldErrors) {
     if (errors.firstName) {
@@ -139,14 +145,15 @@ export function RegisterForm() {
     submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const registeredUser = await register({
+      const normalizedEmail = email.trim().toLowerCase();
+      await register({
         first_name: firstName.trim(),
         organization_name: organizationName.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         password,
       });
       const verifyEmailHref = `/verify-email?email=${encodeURIComponent(
-        registeredUser.email
+        normalizedEmail
       )}${preserveNext ? `&next=${encodeURIComponent(nextPath)}` : ""}`;
       router.replace(verifyEmailHref);
     } catch (error) {

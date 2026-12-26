@@ -526,9 +526,14 @@ export default function InterviewsPage() {
                       ? `${result.total} ${result.total === 1 ? "interview" : "interviews"} found`
                       : "No interviews"}
               </p>
-              <label className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+              <label
+                htmlFor="interviews-type-filter"
+                className="inline-flex items-center gap-1.5 text-xs text-text-secondary"
+              >
                 Type:
                 <select
+                  id="interviews-type-filter"
+                  name="interview_type"
                   aria-label="Interview type filter"
                   value={query.type}
                   onChange={(event) =>

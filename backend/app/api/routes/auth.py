@@ -4,7 +4,7 @@ import logging
 from datetime import timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -47,12 +47,20 @@ from app.services.auth_otp_service import (
     invalidate_outstanding_otps,
 )
 from app.services.auth_rate_limit_service import (
+    CHANGE_PASSWORD_IP_RULES,
+    CHANGE_PASSWORD_RULES,
+    FORGOT_PASSWORD_IP_RULES,
     FORGOT_PASSWORD_RULES,
+    LOGIN_IP_RULES,
     LOGIN_RULES,
+    REGISTER_IP_RULES,
+    RESEND_VERIFICATION_IP_RULES,
     RESEND_VERIFICATION_RULES,
+    RESET_PASSWORD_IP_RULES,
     RESET_PASSWORD_RULES,
+    VERIFY_EMAIL_IP_RULES,
     VERIFY_EMAIL_RULES,
-    enforce_rate_limits,
+    enforce_auth_rate_limits,
     utcnow,
 )
 from app.services.disposable_email import is_disposable_email
@@ -66,6 +74,9 @@ from app.services.email_service import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 
+_REGISTER_GENERIC_MESSAGE = (
+    "Check your email for a verification code if this address is eligible to register."
+)
 _RESEND_GENERIC_MESSAGE = (
     "If that email address requires verification, a new code has been sent."
 )
@@ -92,10 +103,14 @@ def _invalid_credentials() -> HTTPException:
 
 @router.post(
     "/register",
-    response_model=UserRead,
-    status_code=status.HTTP_201_CREATED,
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
 )
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
+def register(
+    payload: RegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
     settings = get_settings()
     if settings.disposable_email_check_enabled and is_disposable_email(
         str(payload.email),
@@ -109,23 +124,23 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
             ),
         )
 
-    existing_user_id = db.scalar(select(User.id).where(User.email == payload.email))
-    if existing_user_id is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered",
-        )
-
     if not is_email_delivery_configured(settings):
         raise EmailDeliveryError(
             "Email delivery is not configured. Configure RESEND_API_KEY and EMAIL_FROM_EMAIL (or SMTP settings)."
         )
 
-    enforce_rate_limits(
+    # Rate limit before checking whether the email already exists to throttle enumeration.
+    enforce_auth_rate_limits(
         db,
-        identifier=str(payload.email),
-        rules=RESEND_VERIFICATION_RULES,
+        request=request,
+        email=str(payload.email),
+        email_rules=RESEND_VERIFICATION_RULES,
+        ip_rules=REGISTER_IP_RULES,
     )
+
+    existing_user_id = db.scalar(select(User.id).where(User.email == payload.email))
+    if existing_user_id is not None:
+        return MessageResponse(message=_REGISTER_GENERIC_MESSAGE)
 
     organization = Organization(name=payload.organization_name)
     db.add(organization)
@@ -141,12 +156,9 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
     try:
         db.flush()
         _, code = create_verification_otp(db, user=user)
-    except IntegrityError as exc:
+    except IntegrityError:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered",
-        ) from exc
+        return MessageResponse(message=_REGISTER_GENERIC_MESSAGE)
 
     try:
         send_verification_email(
@@ -156,21 +168,27 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
         )
     except EmailDeliveryError:
         db.rollback()
-        raise
+        logger.warning(
+            "Verification email delivery failed during registration"
+        )
+        return MessageResponse(message=_REGISTER_GENERIC_MESSAGE)
 
     db.commit()
-    db.refresh(user)
-    return user
+    return MessageResponse(message=_REGISTER_GENERIC_MESSAGE)
 
 
 @router.post("/verify-email", response_model=MessageResponse)
 def verify_email(
-    payload: VerifyEmailRequest, db: Session = Depends(get_db)
+    payload: VerifyEmailRequest,
+    request: Request,
+    db: Session = Depends(get_db),
 ) -> MessageResponse:
-    enforce_rate_limits(
+    enforce_auth_rate_limits(
         db,
-        identifier=str(payload.email),
-        rules=VERIFY_EMAIL_RULES,
+        request=request,
+        email=str(payload.email),
+        email_rules=VERIFY_EMAIL_RULES,
+        ip_rules=VERIFY_EMAIL_IP_RULES,
     )
 
     generic_error = HTTPException(
@@ -178,7 +196,7 @@ def verify_email(
         detail=_INVALID_OTP_MESSAGE,
     )
     user = db.scalar(select(User).where(User.email == payload.email))
-    if user is None or user.email_verified_at is not None:
+    if user is None or user.email_verified_at is not None or not user.is_active:
         raise generic_error
 
     now = utcnow()
@@ -224,25 +242,37 @@ def verify_email(
     status_code=status.HTTP_202_ACCEPTED,
 )
 def resend_verification(
-    payload: ResendVerificationRequest, db: Session = Depends(get_db)
+    payload: ResendVerificationRequest,
+    request: Request,
+    db: Session = Depends(get_db),
 ) -> MessageResponse:
-    enforce_rate_limits(
+    enforce_auth_rate_limits(
         db,
-        identifier=str(payload.email),
-        rules=RESEND_VERIFICATION_RULES,
+        request=request,
+        email=str(payload.email),
+        email_rules=RESEND_VERIFICATION_RULES,
+        ip_rules=RESEND_VERIFICATION_IP_RULES,
     )
 
     user = db.scalar(select(User).where(User.email == payload.email))
-    if user is None or user.email_verified_at is not None:
+    if user is None or user.email_verified_at is not None or not user.is_active:
         return MessageResponse(message=_RESEND_GENERIC_MESSAGE)
 
     now = utcnow()
     _, code = create_verification_otp(db, user=user, now=now)
-    send_verification_email(
-        to_email=user.email,
-        code=code,
-        expires_minutes=OTP_EXPIRE_MINUTES,
-    )
+    try:
+        send_verification_email(
+            to_email=user.email,
+            code=code,
+            expires_minutes=OTP_EXPIRE_MINUTES,
+        )
+    except EmailDeliveryError:
+        db.rollback()
+        logger.warning(
+            "Verification email delivery failed for requested account"
+        )
+        return MessageResponse(message=_RESEND_GENERIC_MESSAGE)
+
     db.commit()
     return MessageResponse(message=_RESEND_GENERIC_MESSAGE)
 
@@ -253,16 +283,20 @@ def resend_verification(
     status_code=status.HTTP_202_ACCEPTED,
 )
 def forgot_password(
-    payload: ForgotPasswordRequest, db: Session = Depends(get_db)
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
 ) -> MessageResponse:
-    enforce_rate_limits(
+    enforce_auth_rate_limits(
         db,
-        identifier=str(payload.email),
-        rules=FORGOT_PASSWORD_RULES,
+        request=request,
+        email=str(payload.email),
+        email_rules=FORGOT_PASSWORD_RULES,
+        ip_rules=FORGOT_PASSWORD_IP_RULES,
     )
 
     user = db.scalar(select(User).where(User.email == payload.email))
-    if user is None or user.email_verified_at is None:
+    if user is None or user.email_verified_at is None or not user.is_active:
         return MessageResponse(message=_FORGOT_PASSWORD_GENERIC_MESSAGE)
 
     now = utcnow()
@@ -286,12 +320,16 @@ def forgot_password(
 
 @router.post("/reset-password", response_model=MessageResponse)
 def reset_password(
-    payload: ResetPasswordRequest, db: Session = Depends(get_db)
+    payload: ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
 ) -> MessageResponse:
-    enforce_rate_limits(
+    enforce_auth_rate_limits(
         db,
-        identifier=str(payload.email),
-        rules=RESET_PASSWORD_RULES,
+        request=request,
+        email=str(payload.email),
+        email_rules=RESET_PASSWORD_RULES,
+        ip_rules=RESET_PASSWORD_IP_RULES,
     )
 
     generic_error = HTTPException(
@@ -299,7 +337,7 @@ def reset_password(
         detail=_INVALID_RESET_OTP_MESSAGE,
     )
     user = db.scalar(select(User).where(User.email == payload.email))
-    if user is None or user.email_verified_at is None:
+    if user is None or user.email_verified_at is None or not user.is_active:
         raise generic_error
 
     now = utcnow()
@@ -358,11 +396,17 @@ def reset_password(
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    enforce_rate_limits(
+def login(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    enforce_auth_rate_limits(
         db,
-        identifier=str(payload.email),
-        rules=LOGIN_RULES,
+        request=request,
+        email=str(payload.email),
+        email_rules=LOGIN_RULES,
+        ip_rules=LOGIN_IP_RULES,
     )
 
     user = db.scalar(select(User).where(User.email == payload.email))
@@ -371,6 +415,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         raise _invalid_credentials()
     if not verify_password(payload.password, user.password_hash):
         raise _invalid_credentials()
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Please contact your organization administrator.",
+        )
     if user.email_verified_at is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -546,9 +595,18 @@ def logout_all(
 @router.post("/change-password", response_model=ChangePasswordResponse)
 def change_password(
     payload: ChangePasswordRequest,
+    request: Request,
     current_auth: CurrentAuth = Depends(get_current_auth),
     db: Session = Depends(get_db),
 ) -> ChangePasswordResponse:
+    enforce_auth_rate_limits(
+        db,
+        request=request,
+        user_id=str(current_auth.user.id),
+        user_rules=CHANGE_PASSWORD_RULES,
+        ip_rules=CHANGE_PASSWORD_IP_RULES,
+    )
+
     user = db.scalar(
         select(User)
         .where(
@@ -617,6 +675,12 @@ def change_password(
         )
         .values(revoked_at=now)
         .execution_options(synchronize_session=False)
+    )
+    invalidate_outstanding_otps(
+        db,
+        user_id=user.id,
+        org_id=user.org_id,
+        now=now,
     )
     access_token = create_access_token(
         user_id=user.id,

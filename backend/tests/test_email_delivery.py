@@ -178,6 +178,9 @@ def test_resend_api_delivers_verification_email_without_leaking_secrets(
     otp_code = "482910"
     settings = _settings(
         app_env="production",
+        database_url="postgresql+psycopg://hirelens:strong-prod-secret@db.internal:5432/hirelens",
+        trusted_hosts=["api.hirelens.example"],
+        cors_origins=["https://app.hirelens.example"],
         frontend_base_url="https://app.hirelens.example",
         email_provider="resend",
         resend_api_key=api_key,
@@ -544,10 +547,10 @@ def test_register_returns_503_and_rolls_back_when_delivery_fails(
             "organization_name": "Acme",
         },
     )
-    assert response.status_code == 503
-    assert response.json()["detail"] == (
-        "Unable to send verification email right now. Please try again later."
-    )
+    assert response.status_code == 202
+    assert response.json() == {
+        "message": "Check your email for a verification code if this address is eligible to register."
+    }
     assert db_session.scalar(select(func.count()).select_from(User)) == 0
     assert db_session.scalar(select(func.count()).select_from(Organization)) == 0
     assert db_session.scalar(select(func.count()).select_from(AuthOtp)) == 0
@@ -562,11 +565,14 @@ def test_resend_failure_keeps_previous_otp_active(client, db_session, monkeypatc
             "organization_name": "Acme",
         },
     )
-    assert created_response.status_code == 201
-    email = created_response.json()["email"]
+    assert created_response.status_code == 202
+    from auth_helpers import fetch_user_dict
+
+    created_user = fetch_user_dict(client, "admin@acme.example.com")
+    email = created_user["email"]
     code = latest_verification_code(email)
     otp = db_session.scalar(
-        select(AuthOtp).where(AuthOtp.user_id == uuid.UUID(created_response.json()["id"]))
+        select(AuthOtp).where(AuthOtp.user_id == uuid.UUID(created_user["id"]))
     )
     assert otp is not None
     otp_id = otp.id
@@ -582,7 +588,10 @@ def test_resend_failure_keeps_previous_otp_active(client, db_session, monkeypatc
 
     monkeypatch.setattr("app.api.routes.auth.send_verification_email", fail_delivery)
     failed = client.post("/auth/resend-verification", json={"email": email})
-    assert failed.status_code == 503
+    assert failed.status_code == 202
+    assert failed.json() == {
+        "message": "If that email address requires verification, a new code has been sent."
+    }
     db_session.expire_all()
     preserved = db_session.get(AuthOtp, otp_id)
     assert preserved is not None
@@ -591,7 +600,7 @@ def test_resend_failure_keeps_previous_otp_active(client, db_session, monkeypatc
         select(func.count())
         .select_from(AuthOtp)
         .where(
-            AuthOtp.user_id == uuid.UUID(created_response.json()["id"]),
+            AuthOtp.user_id == uuid.UUID(created_user["id"]),
             AuthOtp.consumed_at.is_(None),
             AuthOtp.invalidated_at.is_(None),
         )

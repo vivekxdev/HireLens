@@ -65,7 +65,7 @@ def _resolve_current_auth(
     user = db.scalar(
         select(User).where(User.id == user_id, User.org_id == org_id)
     )
-    if user is None or user.email_verified_at is None:
+    if user is None or user.email_verified_at is None or not user.is_active:
         raise _credentials_exception()
 
     if token_version_value is None:

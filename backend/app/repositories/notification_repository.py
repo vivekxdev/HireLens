@@ -99,7 +99,11 @@ class NotificationRepository:
     def mark_read(self, notification: Notification) -> Notification:
         if notification.read_at is None:
             notification.read_at = datetime.now(timezone.utc)
-            self.db.commit()
+            try:
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
             self.db.refresh(notification)
         return notification
 
@@ -107,30 +111,42 @@ class NotificationRepository:
         self, *, org_id: uuid.UUID, recipient_user_id: uuid.UUID
     ) -> int:
         now = datetime.now(timezone.utc)
-        result = self.db.execute(
-            update(Notification)
-            .where(
-                Notification.org_id == org_id,
-                Notification.recipient_user_id == recipient_user_id,
-                Notification.read_at.is_(None),
+        try:
+            result = self.db.execute(
+                update(Notification)
+                .where(
+                    Notification.org_id == org_id,
+                    Notification.recipient_user_id == recipient_user_id,
+                    Notification.read_at.is_(None),
+                )
+                .values(read_at=now)
             )
-            .values(read_at=now)
-        )
-        self.db.commit()
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return int(result.rowcount or 0)
 
     def delete(self, notification: Notification) -> None:
         self.db.delete(notification)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     def delete_all(
         self, *, org_id: uuid.UUID, recipient_user_id: uuid.UUID
     ) -> int:
-        result = self.db.execute(
-            delete(Notification).where(
-                Notification.org_id == org_id,
-                Notification.recipient_user_id == recipient_user_id,
+        try:
+            result = self.db.execute(
+                delete(Notification).where(
+                    Notification.org_id == org_id,
+                    Notification.recipient_user_id == recipient_user_id,
+                )
             )
-        )
-        self.db.commit()
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
         return int(result.rowcount or 0)

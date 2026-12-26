@@ -285,6 +285,7 @@ export function InterviewDetailDialog({
               >
                 <Textarea
                   id="interview-cancel-reason"
+                  name="reason"
                   rows={2}
                   maxLength={500}
                   value={cancelReason}

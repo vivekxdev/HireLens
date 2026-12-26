@@ -43,6 +43,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     <WorkspaceOrganizationProvider userId={user.id} orgId={user.org_id}>
       <NotificationsProvider enabled={Boolean(user)}>
         <div className="min-h-screen overflow-x-clip bg-canvas">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[var(--radius-control)] focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-popover)] focus:outline-none focus:ring-4 focus:ring-[var(--hl-ring-brand)]"
+          >
+            Skip to main content
+          </a>
           <React.Suspense fallback={null}>
             <Sidebar
               user={user}
@@ -69,7 +75,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 onOpenMobileMenu={() => setMobileMenuOpen(true)}
               />
             </React.Suspense>
-            <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
+            >
               {children}
             </main>
           </div>

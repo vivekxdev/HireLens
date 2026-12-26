@@ -34,8 +34,10 @@ def _register_unverified(
             "organization_name": organization_name,
         },
     )
-    assert response.status_code == 201, response.text
-    return response.json()
+    assert response.status_code == 202, response.text
+    from auth_helpers import fetch_user_dict
+
+    return fetch_user_dict(client, email)
 
 
 def _register(
@@ -95,18 +97,19 @@ def test_register_creates_org_and_admin_user(client, db_session):
             "organization_name": "  Acme Corp  ",
         },
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
     body = response.json()
-    assert body["email"] == "admin@acme.example.com"
-    assert body["role"] == "admin"
-    assert set(body) == {"id", "org_id", "email", "first_name", "role", "created_at"}
-    assert body["first_name"] is None
+    assert body == {
+        "message": "Check your email for a verification code if this address is eligible to register."
+    }
     assert "access_token" not in body
     _assert_no_password_fields(body)
 
-    user = db_session.scalar(select(User).where(User.id == uuid.UUID(body["id"])))
-    organization = db_session.get(Organization, uuid.UUID(body["org_id"]))
+    user = db_session.scalar(
+        select(User).where(User.email == "admin@acme.example.com")
+    )
     assert user is not None
+    organization = db_session.get(Organization, user.org_id)
     assert organization is not None
     assert organization.name == "Acme Corp"
     assert user.org_id == organization.id
@@ -157,8 +160,10 @@ def test_register_accepts_optional_first_name_and_exposes_it_in_me_and_account(
             "organization_name": "Acme",
         },
     )
-    assert response.status_code == 201, response.text
-    assert response.json()["first_name"] == "Vivek"
+    assert response.status_code == 202, response.text
+    assert response.json() == {
+        "message": "Check your email for a verification code if this address is eligible to register."
+    }
 
     from auth_helpers import latest_verification_code
 
@@ -216,7 +221,20 @@ def test_register_rejects_short_password(client):
 
 
 def test_register_duplicate_email(client, db_session):
-    _register(client)
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import AuthRateLimit
+    from app.services.auth_rate_limit_service import rate_limit_key
+
+    created = _register(client)
+    cooldown_row = db_session.get(
+        AuthRateLimit,
+        rate_limit_key("verification_email_cooldown", created["email"]),
+    )
+    assert cooldown_row is not None
+    cooldown_row.window_start = datetime.now(timezone.utc) - timedelta(seconds=61)
+    db_session.commit()
+
     response = client.post(
         "/auth/register",
         json={
@@ -225,10 +243,83 @@ def test_register_duplicate_email(client, db_session):
             "organization_name": "Other Org",
         },
     )
-    assert response.status_code == 409
-    assert response.json()["detail"] == "Email already registered"
+    assert response.status_code == 202
+    assert response.json() == {
+        "message": "Check your email for a verification code if this address is eligible to register."
+    }
     assert db_session.scalar(select(func.count()).select_from(Organization)) == 1
     assert db_session.scalar(select(func.count()).select_from(User)) == 1
+    existing = db_session.scalar(
+        select(User).where(User.email == created["email"])
+    )
+    assert existing is not None
+    existing_org = db_session.get(Organization, existing.org_id)
+    assert existing_org is not None
+    assert existing_org.name == "Acme"
+
+
+def test_oversized_passwords_rejected_before_hashing(client):
+    oversized = "a" * 129
+    created = _register(client)
+    token = _login(client, created["email"], PASSWORD).json()["access_token"]
+
+    assert (
+        client.post(
+            "/auth/register",
+            json={
+                "email": "big@acme.example.com",
+                "password": oversized,
+                "organization_name": "Acme",
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/auth/login",
+            json={"email": created["email"], "password": oversized},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/auth/reset-password",
+            json={
+                "email": created["email"],
+                "code": "123456",
+                "new_password": oversized,
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/auth/change-password",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"current_password": oversized, "new_password": PASSWORD + "-2"},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/auth/change-password",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"current_password": PASSWORD, "new_password": oversized},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/users",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "email": "recruiter@acme.example.com",
+                "password": oversized,
+                "role": "recruiter",
+            },
+        ).status_code
+        == 422
+    )
 
 
 def test_unverified_login_is_rejected_generic_and_creates_no_session(

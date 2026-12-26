@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 from decimal import Decimal
 from functools import lru_cache
@@ -47,12 +48,13 @@ class Settings(BaseSettings):
     )
     app_env: str = "development"
     jwt_secret: str
-    jwt_expire_minutes: int = 30
+    jwt_expire_minutes: int = Field(default=30, ge=5, le=1440)
     session_expire_days: int = Field(default=7, ge=1, le=90)
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: list(DEFAULT_CORS_ORIGINS)
     )
     trusted_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     email_provider: str = "auto"
     resend_api_key: str | None = None
@@ -84,6 +86,8 @@ class Settings(BaseSettings):
     max_resume_files_per_upload: int = 20
     max_resume_pages: int = 50
     max_extracted_text_chars: int = 2_000_000
+    max_pdf_decompressed_bytes: int = Field(default=16 * 1024 * 1024, gt=0)
+    pdf_extraction_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
 
     resume_processing_max_retries: int = 3
     resume_processing_retry_backoff_seconds: int = 2
@@ -294,6 +298,33 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production requires FRONTEND_BASE_URL to use https://"
                 )
+            if not self.trusted_hosts:
+                raise ValueError(
+                    "Production requires TRUSTED_HOSTS to be configured"
+                )
+            if any("*" in host for host in self.trusted_hosts):
+                raise ValueError(
+                    "Production TRUSTED_HOSTS must not contain wildcard entries"
+                )
+            if not self.cors_origins:
+                raise ValueError(
+                    "Production requires CORS_ORIGINS to be explicitly configured"
+                )
+            for origin in self.cors_origins:
+                parsed_origin = urlsplit(origin)
+                hostname = (parsed_origin.hostname or "").lower()
+                if parsed_origin.scheme.lower() != "https":
+                    raise ValueError(
+                        "Production CORS_ORIGINS must use https://"
+                    )
+                if hostname in ("localhost", "127.0.0.1", "::1"):
+                    raise ValueError(
+                        "Production CORS_ORIGINS must not include localhost or loopback addresses"
+                    )
+            if "hirelens_dev_password" in self.database_url:
+                raise ValueError(
+                    "Production DATABASE_URL must not use the default development password"
+                )
             if self.email_provider == "resend" and not resend_configured:
                 raise ValueError(
                     "Production EMAIL_PROVIDER=resend requires RESEND_API_KEY and EMAIL_FROM_EMAIL"
@@ -450,6 +481,47 @@ class Settings(BaseSettings):
                 )
             if host not in cleaned:
                 cleaned.append(host)
+        return cleaned
+
+    @field_validator("trusted_proxies", mode="before")
+    @classmethod
+    def _validate_trusted_proxies(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                try:
+                    value = json.loads(raw)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        "TRUSTED_PROXIES must be a JSON array or comma-separated list of IPs/CIDRs"
+                    ) from exc
+            else:
+                value = [part.strip() for part in raw.split(",") if part.strip()]
+        if isinstance(value, tuple):
+            value = list(value)
+        if not isinstance(value, list):
+            raise ValueError(
+                "TRUSTED_PROXIES must be a JSON array or comma-separated list of IPs/CIDRs"
+            )
+        cleaned: list[str] = []
+        for item in value:
+            if not isinstance(item, str):
+                raise ValueError("TRUSTED_PROXIES entries must be strings")
+            entry = item.strip()
+            if not entry:
+                continue
+            try:
+                network = str(ipaddress.ip_network(entry, strict=False))
+            except ValueError as exc:
+                raise ValueError(
+                    "TRUSTED_PROXIES entries must be valid IP addresses or CIDR ranges"
+                ) from exc
+            if network not in cleaned:
+                cleaned.append(network)
         return cleaned
 
     @field_validator("match_skill_aliases", mode="after")
